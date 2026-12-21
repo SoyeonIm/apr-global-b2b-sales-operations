@@ -2,9 +2,9 @@
 
 **임소연 (Soyeon Joy Im) | 해외 B2B 영업지원 포트폴리오**
 
-[전략 보고서 열기](https://soyeonim.github.io/apr-global-b2b-sales-operations/) · [1페이지 요약 PDF](APR_Global_B2B_Operations_Strategy.pdf)
+[유통·재고 운영 분석 보고서 열기](https://soyeonim.github.io/apr-global-b2b-sales-operations/)
 
-APR의 글로벌 유통 확대를 배경으로, 한 페이지에 공개 자료, 지원자 경험, 재고·납기 사례, 운영 제안을 담았습니다. Innomotics에서 경험한 공장·대리점 납기 조율과 Chemist Warehouse 매장별 판매 및 재고 검토 경험을 결합했습니다.
+APR의 글로벌 유통 확대를 배경으로, 한 페이지에 공개 기업·뉴질랜드 리테일 조사, 거래처 재고 분석, 출고 예외 및 데이터 대사 결과를 담았습니다. Innomotics에서 경험한 공장·대리점 납기 조율과 Chemist Warehouse 매장별 판매 및 재고 검토 경험을 결합했습니다.
 
 ## 운영 방식
 
@@ -35,13 +35,14 @@ flowchart LR
 
 | 자료 | 목적 |
 |---|---|
+| [NZ Retail Snapshot](output/nz_retail_price_comparison.csv) | 공개 리테일 표시가 및 2개 구매 평균가 비교 |
 | [Daily Order Control](output/daily_order_control.csv) | PO/SKU/국가, 출고 마감, 예정 도착일, 잔량, 원인 가설, 담당·회신기한 |
 | [Delivery Reconciliation](output/delivery_reconciliation.csv) | ERP·ASN·수령 수량 및 OTIF 검증 |
 | [Decision Options](output/decision_options.csv) | 8개 공급 조합의 비용 및 조건부 공헌이익 비교 |
 | [Retail Inventory Risk](output/retail_inventory_risk.csv) | 판매 속도, DOI, 과잉재고, 품절·유통기한, 장부 대사 |
 | [Control Assumptions](data/control_config.json) | 기준일, 통화, 가상 단가·리드타임·판정 기준 |
 
-주문·납품 및 리테일 재고 표본은 독립적으로 설계한 가상 데이터입니다. 거래처 명칭·SKU는 예시이며 전 직장의 내부 자료와 수치를 공개하지 않았습니다.
+뉴질랜드 리테일 표시가격은 공개 상품 목록의 검색 수집본입니다. 주문·납품 및 리테일 재고 표본은 독립적으로 설계한 가상 데이터입니다. 거래처 명칭·SKU는 예시이며 전 직장의 내부 자료와 수치를 공개하지 않았습니다.
 
 ## 재현 방법
 
@@ -52,10 +53,12 @@ python report.py
 python -m unittest discover -s tests -v
 ```
 
-출고 모델, 재고 위험 모델, 수량 대사·비용 비교 및 HTML을 다시 생성합니다. 19개 테스트로 안전재고 보호, 서류 보류, 다른 포장 대체 금지, 조달비 기준, 주문 수량 보존, 미확인 수령, 재고 대사 차이 및 품절 시 과잉원가 산정 보류를 검사합니다. PDF는 별도 요약 산출물입니다.
+출고 모델, 재고 위험 모델, 수량 대사·비용 비교 및 HTML을 다시 생성합니다. 20개 테스트로 안전재고 보호, 서류 보류, 다른 포장 대체 금지, 조달비 기준, 주문 수량 보존, 미확인 수령, 재고 대사 차이 및 품절 시 과잉원가 산정 보류를 검사합니다. PDF는 이전 버전의 조달 시뮬레이션 요약 산출물입니다. 최신 분석은 공개 보고서에서 확인할 수 있습니다.
 
 ## 공개 참고자료
 
+- [Chemist Warehouse NZ 메디큐브 목록](https://www.chemistwarehouse.co.nz/v1/shop-online/7633/category)
+- [Farmers NZ 메디큐브 목록](https://www.farmers.co.nz/brand/medicube?tracking=offers)
 - [APR 2026년 3분기 실적](https://apr.teamblog.io/3q26-earnings)
 - [APR 2026년 3분기 분기보고서](https://cdn.financialreports.eu/financialreports/media/filings/16177/2026/RNS/16177_rns_2026-11-13_40d1f9a5-bc39-4298-a260-94ab61b33fb6.html)
 - [APR 미국 코스트코 입점 발표](https://apr.teamblog.io/medicube-costco-us)
