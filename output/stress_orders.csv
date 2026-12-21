@@ -1,0 +1,17 @@
+﻿id,buyer,market,sku,qty,due,docs,priority,allocated,unfilled,status,sources,action
+PO-001,US Beauty,US,PAD-STD,1320,2,True,1,1320,0,Ready,Opening ATP: 1320,Confirm dispatch slot
+PO-002,US Mass,US,PDRN-30,840,2,True,1,840,0,Ready,Opening ATP: 840,Confirm dispatch slot
+PO-003,NZ Pharmacy,NZ,PAD-STD,1080,3,True,2,930,150,Partial,Opening ATP: 430; Regional redistribution: 500,Confirm split shipment / revised ETA with buyer
+PO-004,US Club,US,PAD-CLUB,1020,4,True,1,950,70,Partial,Opening ATP: 600; Factory expedited: 350,Confirm split shipment / revised ETA with buyer
+PO-005,EU Distributor,EU,MASK-75,720,4,True,2,720,0,Ready,Opening ATP: 720,Confirm dispatch slot
+PO-006,US Beauty,US,BOOSTER,216,5,True,1,216,0,Ready,Opening ATP: 216,Confirm dispatch slot
+PO-007,EU Distributor,EU,BOOSTER,192,5,False,2,0,192,Docs hold,,Request document owner; do not release
+PO-008,NZ Department,NZ,PDRN-30,780,6,True,2,660,120,Partial,Opening ATP: 260; Regional redistribution: 400,Confirm split shipment / revised ETA with buyer
+PO-009,US Mass,US,PAD-STD,960,7,True,1,0,960,Shortage,,Check factory ETA and eligible regional stock
+PO-011,US Beauty,US,MASK-75,1020,8,True,1,660,360,Partial,Opening ATP: 660,Confirm split shipment / revised ETA with buyer
+PO-010,EU Distributor,EU,PAD-STD,720,8,True,2,0,720,Shortage,,Check factory ETA and eligible regional stock
+PO-012,NZ Pharmacy,NZ,MASK-75,480,9,True,2,0,480,Shortage,,Check factory ETA and eligible regional stock
+PO-013,US Club,US,PAD-CLUB,720,10,True,1,0,720,Shortage,,Check factory ETA and eligible regional stock
+PO-014,EU Distributor,EU,PDRN-30,600,10,True,2,0,600,Shortage,,Check factory ETA and eligible regional stock
+PO-015,US Mass,US,BOOSTER,216,12,True,1,54,162,Partial,Opening ATP: 54,Confirm split shipment / revised ETA with buyer
+PO-016,NZ Department,NZ,PAD-STD,360,12,True,2,360,0,Ready,Factory regular: 360,Confirm dispatch slot

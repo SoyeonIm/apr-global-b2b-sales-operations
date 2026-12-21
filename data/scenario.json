@@ -1,0 +1,44 @@
+{
+  "as_of": "2026-12-22",
+  "note": "All stock, orders, dates, costs and buyer aliases are synthetic. Product names reference publicly marketed products; SKU codes are invented.",
+  "products": [
+    {"sku":"PAD-STD","name":"Zero Pore Pad 2.0","pack":"Standard","reserve":150,"opening":1900,"weekly_demand":780,"lead_days":21},
+    {"sku":"PAD-CLUB","name":"Zero Pore Pad","pack":"Club exclusive bundle (illustrative)","reserve":100,"opening":700,"weekly_demand":400,"lead_days":28},
+    {"sku":"PDRN-30","name":"PDRN Pink Peptide Serum","pack":"30ml","reserve":100,"opening":1200,"weekly_demand":600,"lead_days":21},
+    {"sku":"MASK-75","name":"Collagen Night Wrapping Mask","pack":"75ml","reserve":120,"opening":1500,"weekly_demand":510,"lead_days":21},
+    {"sku":"BOOSTER","name":"AGE-R Booster Pro","pack":"Device","reserve":40,"opening":310,"weekly_demand":160,"lead_days":35}
+  ],
+  "orders": [
+    {"id":"PO-001","buyer":"US Beauty","market":"US","sku":"PAD-STD","qty":1100,"due":2,"docs":true,"priority":1},
+    {"id":"PO-002","buyer":"US Mass","market":"US","sku":"PDRN-30","qty":700,"due":2,"docs":true,"priority":1},
+    {"id":"PO-003","buyer":"NZ Pharmacy","market":"NZ","sku":"PAD-STD","qty":900,"due":3,"docs":true,"priority":2},
+    {"id":"PO-004","buyer":"US Club","market":"US","sku":"PAD-CLUB","qty":850,"due":4,"docs":true,"priority":1},
+    {"id":"PO-005","buyer":"EU Distributor","market":"EU","sku":"MASK-75","qty":600,"due":4,"docs":true,"priority":2},
+    {"id":"PO-006","buyer":"US Beauty","market":"US","sku":"BOOSTER","qty":180,"due":5,"docs":true,"priority":1},
+    {"id":"PO-007","buyer":"EU Distributor","market":"EU","sku":"BOOSTER","qty":160,"due":5,"docs":false,"priority":2},
+    {"id":"PO-008","buyer":"NZ Department","market":"NZ","sku":"PDRN-30","qty":650,"due":6,"docs":true,"priority":2},
+    {"id":"PO-009","buyer":"US Mass","market":"US","sku":"PAD-STD","qty":800,"due":7,"docs":true,"priority":1},
+    {"id":"PO-010","buyer":"EU Distributor","market":"EU","sku":"PAD-STD","qty":600,"due":8,"docs":true,"priority":2},
+    {"id":"PO-011","buyer":"US Beauty","market":"US","sku":"MASK-75","qty":850,"due":8,"docs":true,"priority":1},
+    {"id":"PO-012","buyer":"NZ Pharmacy","market":"NZ","sku":"MASK-75","qty":400,"due":9,"docs":true,"priority":2},
+    {"id":"PO-013","buyer":"US Club","market":"US","sku":"PAD-CLUB","qty":600,"due":10,"docs":true,"priority":1},
+    {"id":"PO-014","buyer":"EU Distributor","market":"EU","sku":"PDRN-30","qty":500,"due":10,"docs":true,"priority":2},
+    {"id":"PO-015","buyer":"US Mass","market":"US","sku":"BOOSTER","qty":180,"due":12,"docs":true,"priority":1},
+    {"id":"PO-016","buyer":"NZ Department","market":"NZ","sku":"PAD-STD","qty":300,"due":12,"docs":true,"priority":2}
+  ],
+  "supply": [
+    {"sku":"PAD-STD","source":"Factory regular","qty":1100,"day":7,"cost":0,"optional":false},
+    {"sku":"PAD-CLUB","source":"Factory regular","qty":850,"day":8,"cost":0,"optional":false},
+    {"sku":"PDRN-30","source":"Factory regular","qty":650,"day":9,"cost":0,"optional":false},
+    {"sku":"MASK-75","source":"Factory regular","qty":550,"day":9,"cost":0,"optional":false},
+    {"sku":"BOOSTER","source":"Factory regular","qty":160,"day":11,"cost":0,"optional":false},
+    {"sku":"PAD-STD","source":"Regional redistribution","qty":500,"day":2,"cost":900,"optional":true},
+    {"sku":"PAD-CLUB","source":"Factory expedited","qty":350,"day":3,"cost":1200,"optional":true},
+    {"sku":"PDRN-30","source":"Regional redistribution","qty":400,"day":5,"cost":850,"optional":true}
+  ],
+  "scenarios":[
+    {"key":"baseline","label":"기준 운영","extra":false,"demand_factor":1,"regular_delay":0,"docs_release_day":null},
+    {"key":"recovery","label":"공장·거점 조율","extra":true,"demand_factor":1,"regular_delay":0,"docs_release_day":9},
+    {"key":"stress","label":"수요 +20%·공장 +3일","extra":true,"demand_factor":1.2,"regular_delay":3,"docs_release_day":9}
+  ]
+}
