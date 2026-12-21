@@ -1,0 +1,15 @@
+{
+  "as_of": "2026-12-22",
+  "planning_horizon_days": 12,
+  "currency": "USD",
+  "price_basis": "가상 USD 순매출단가 (세금 제외), 원가와 정상 물류비 포함한 가상 변동비. 환율 환산 없음.",
+  "products": {
+    "PAD-STD": {"net_price": 12, "normal_variable_cost": 7, "shelf_days": 180},
+    "PAD-CLUB": {"net_price": 20, "normal_variable_cost": 13, "shelf_days": 180},
+    "PDRN-30": {"net_price": 13, "normal_variable_cost": 7, "shelf_days": 180},
+    "MASK-75": {"net_price": 11, "normal_variable_cost": 6.5, "shelf_days": 180},
+    "BOOSTER": {"net_price": 115, "normal_variable_cost": 80, "shelf_days": null}
+  },
+  "route_days": {"US": {"inland": 2, "main": 15, "customs_receiving": 4}, "NZ": {"inland": 2, "main": 18, "customs_receiving": 4}, "EU": {"inland": 2, "main": 24, "customs_receiving": 5}},
+  "control": {"minimum_contribution_pct": 0.20, "stock_coverage_weeks": 8, "oos_review_days": 5}
+}

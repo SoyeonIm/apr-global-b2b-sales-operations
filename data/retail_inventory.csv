@@ -1,9 +1,9 @@
-channel,sku,stock,received_28d,sold_28d,oos_days,remaining_shelf_days,unit_cost_usd,target_weeks,min_receipt_shelf_days
-NZ Pharmacy,PAD-STD,80,0,45,7,620,8,8,180
-NZ Department,PAD-STD,480,120,80,0,560,8,8,180
-NZ Pharmacy,PDRN-30,360,180,24,0,440,10,8,180
-NZ Department,PDRN-30,70,80,110,2,410,10,8,180
-US Beauty,MASK-75,320,100,80,0,95,9,8,180
-US Mass,MASK-75,150,160,190,1,420,9,8,180
-US Club,PAD-CLUB,800,0,0,0,480,16,8,180
-US Beauty,BOOSTER,70,30,35,0,,90,8,
+channel,sku,stock,received_28d,sold_28d,oos_days,remaining_shelf_days,unit_cost_usd,target_weeks,min_receipt_shelf_days,opening_stock,adjustment_28d
+NZ Pharmacy,PAD-STD,80,0,45,7,620,8,8,180,125,0
+NZ Department,PAD-STD,480,120,80,0,560,8,8,180,440,0
+NZ Pharmacy,PDRN-30,360,180,24,0,440,10,8,180,204,0
+NZ Department,PDRN-30,70,80,110,2,410,10,8,180,100,0
+US Beauty,MASK-75,320,100,80,0,95,9,8,180,300,0
+US Mass,MASK-75,150,160,190,1,420,9,8,180,180,0
+US Club,PAD-CLUB,800,0,0,0,480,16,8,180,815,0
+US Beauty,BOOSTER,70,30,35,0,,90,8,,75,0
