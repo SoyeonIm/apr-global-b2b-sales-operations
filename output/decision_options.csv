@@ -1,9 +1,9 @@
-﻿option_id,actions,allocated,fill_rate,full_lines,unfilled,delta_units,conditional_sales_usd,extra_cost_usd,conditional_contribution_usd,contribution_pct,break_even_loss_fraction,guardrail_pass
-101,PAD-STD 500 (Regional redistribution) + PDRN-30 400 (Regional redistribution),8540,0.9114194236926361,11,830,750,9250,1750,2250.0,0.2432,0.4375,True
-100,PAD-STD 500 (Regional redistribution),8290,0.8847385272145144,10,1080,500,6000,900,1600.0,0.2667,0.36,True
-001,PDRN-30 400 (Regional redistribution),8040,0.8580576307363927,10,1330,250,3250,850,650.0,0.2,0.5667,True
-111,PAD-STD 500 (Regional redistribution) + PAD-CLUB 350 (Factory expedited) + PDRN-30 400 (Regional redistribution),8790,0.9381003201707577,12,580,1000,14250,2950,2800.0,0.1965,0.513,False
-110,PAD-STD 500 (Regional redistribution) + PAD-CLUB 350 (Factory expedited),8540,0.9114194236926361,11,830,750,11000,2100,2150.0,0.1955,0.4941,False
-011,PAD-CLUB 350 (Factory expedited) + PDRN-30 400 (Regional redistribution),8290,0.8847385272145144,11,1080,500,8250,2050,1200.0,0.1455,0.6308,False
-010,PAD-CLUB 350 (Factory expedited),8040,0.8580576307363927,10,1330,250,5000,1200,550.0,0.11,0.6857,False
-000,기준 운영,7790,0.8313767342582711,9,1580,0,0,0,0.0,,,False
+﻿option_id,actions,allocated,fill_rate,full_lines,unfilled,delta_units,selected_supply_units,incremental_remaining_units,conditional_sales_usd,extra_cost_usd,cost_per_incremental_unit_usd,conditional_contribution_usd,contribution_pct,break_even_loss_fraction,guardrail_pass
+101,PAD-STD 500 (Regional redistribution) + PDRN-30 400 (Regional redistribution),8540,0.9114194236926361,11,830,750,900,150,9250,1750,2.33,2250.0,0.2432,0.4375,True
+100,PAD-STD 500 (Regional redistribution),8290,0.8847385272145144,10,1080,500,500,0,6000,900,1.8,1600.0,0.2667,0.36,True
+001,PDRN-30 400 (Regional redistribution),8040,0.8580576307363927,10,1330,250,400,150,3250,850,3.4,650.0,0.2,0.5667,True
+111,PAD-STD 500 (Regional redistribution) + PAD-CLUB 350 (Factory expedited) + PDRN-30 400 (Regional redistribution),8790,0.9381003201707577,12,580,1000,1250,250,14250,2950,2.95,2800.0,0.1965,0.513,False
+110,PAD-STD 500 (Regional redistribution) + PAD-CLUB 350 (Factory expedited),8540,0.9114194236926361,11,830,750,850,100,11000,2100,2.8,2150.0,0.1955,0.4941,False
+011,PAD-CLUB 350 (Factory expedited) + PDRN-30 400 (Regional redistribution),8290,0.8847385272145144,11,1080,500,750,250,8250,2050,4.1,1200.0,0.1455,0.6308,False
+010,PAD-CLUB 350 (Factory expedited),8040,0.8580576307363927,10,1330,250,350,100,5000,1200,4.8,550.0,0.11,0.6857,False
+000,기준 운영,7790,0.8313767342582711,9,1580,0,0,0,0,0,,0.0,,,False

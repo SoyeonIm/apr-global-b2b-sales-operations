@@ -29,3 +29,15 @@ class TestControls(unittest.TestCase):
     def test_oos_censored(self):
         r=next(r for r in self.r['retail'] if r['channel']=='NZ Pharmacy' and r['sku']=='PAD-STD')
         self.assertIsNone(r['excess_units']);self.assertTrue(r['demand_censored'])
+
+class TestDecisionDetail(unittest.TestCase):
+    def test_added_supply_and_allocation_conserve(self):
+        r=build()
+        self.assertEqual(r['recommended']['selected_supply_units'],900)
+        self.assertEqual(r['recommended']['incremental_remaining_units'],150)
+        club=next(x for x in r['options'] if x['option_id']=='010')
+        self.assertEqual(club['cost_per_incremental_unit_usd'],4.8)
+        self.assertEqual(club['incremental_remaining_units'],100)
+    def test_sensitivity(self):
+        r=build()
+        self.assertEqual([x['conditional_net_contribution_usd'] for x in r['sensitivity']],[-750,250,1250,2250])

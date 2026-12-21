@@ -1,4 +1,22 @@
 {
+  "sensitivity": [
+    {
+      "loss_fraction": 0.25,
+      "conditional_net_contribution_usd": -750.0
+    },
+    {
+      "loss_fraction": 0.5,
+      "conditional_net_contribution_usd": 250.0
+    },
+    {
+      "loss_fraction": 0.75,
+      "conditional_net_contribution_usd": 1250.0
+    },
+    {
+      "loss_fraction": 1.0,
+      "conditional_net_contribution_usd": 2250.0
+    }
+  ],
   "as_of": "2026-12-22",
   "config": {
     "as_of": "2026-12-22",
@@ -108,8 +126,11 @@
       "full_lines": 11,
       "unfilled": 830,
       "delta_units": 750,
+      "selected_supply_units": 900,
+      "incremental_remaining_units": 150,
       "conditional_sales_usd": 9250,
       "extra_cost_usd": 1750,
+      "cost_per_incremental_unit_usd": 2.33,
       "conditional_contribution_usd": 2250.0,
       "contribution_pct": 0.2432,
       "break_even_loss_fraction": 0.4375,
@@ -123,8 +144,11 @@
       "full_lines": 10,
       "unfilled": 1080,
       "delta_units": 500,
+      "selected_supply_units": 500,
+      "incremental_remaining_units": 0,
       "conditional_sales_usd": 6000,
       "extra_cost_usd": 900,
+      "cost_per_incremental_unit_usd": 1.8,
       "conditional_contribution_usd": 1600.0,
       "contribution_pct": 0.2667,
       "break_even_loss_fraction": 0.36,
@@ -138,8 +162,11 @@
       "full_lines": 10,
       "unfilled": 1330,
       "delta_units": 250,
+      "selected_supply_units": 400,
+      "incremental_remaining_units": 150,
       "conditional_sales_usd": 3250,
       "extra_cost_usd": 850,
+      "cost_per_incremental_unit_usd": 3.4,
       "conditional_contribution_usd": 650.0,
       "contribution_pct": 0.2,
       "break_even_loss_fraction": 0.5667,
@@ -153,8 +180,11 @@
       "full_lines": 12,
       "unfilled": 580,
       "delta_units": 1000,
+      "selected_supply_units": 1250,
+      "incremental_remaining_units": 250,
       "conditional_sales_usd": 14250,
       "extra_cost_usd": 2950,
+      "cost_per_incremental_unit_usd": 2.95,
       "conditional_contribution_usd": 2800.0,
       "contribution_pct": 0.1965,
       "break_even_loss_fraction": 0.513,
@@ -168,8 +198,11 @@
       "full_lines": 11,
       "unfilled": 830,
       "delta_units": 750,
+      "selected_supply_units": 850,
+      "incremental_remaining_units": 100,
       "conditional_sales_usd": 11000,
       "extra_cost_usd": 2100,
+      "cost_per_incremental_unit_usd": 2.8,
       "conditional_contribution_usd": 2150.0,
       "contribution_pct": 0.1955,
       "break_even_loss_fraction": 0.4941,
@@ -183,8 +216,11 @@
       "full_lines": 11,
       "unfilled": 1080,
       "delta_units": 500,
+      "selected_supply_units": 750,
+      "incremental_remaining_units": 250,
       "conditional_sales_usd": 8250,
       "extra_cost_usd": 2050,
+      "cost_per_incremental_unit_usd": 4.1,
       "conditional_contribution_usd": 1200.0,
       "contribution_pct": 0.1455,
       "break_even_loss_fraction": 0.6308,
@@ -198,8 +234,11 @@
       "full_lines": 10,
       "unfilled": 1330,
       "delta_units": 250,
+      "selected_supply_units": 350,
+      "incremental_remaining_units": 100,
       "conditional_sales_usd": 5000,
       "extra_cost_usd": 1200,
+      "cost_per_incremental_unit_usd": 4.8,
       "conditional_contribution_usd": 550.0,
       "contribution_pct": 0.11,
       "break_even_loss_fraction": 0.6857,
@@ -213,8 +252,11 @@
       "full_lines": 9,
       "unfilled": 1580,
       "delta_units": 0,
+      "selected_supply_units": 0,
+      "incremental_remaining_units": 0,
       "conditional_sales_usd": 0,
       "extra_cost_usd": 0,
+      "cost_per_incremental_unit_usd": null,
       "conditional_contribution_usd": 0.0,
       "contribution_pct": null,
       "break_even_loss_fraction": null,
@@ -229,8 +271,11 @@
     "full_lines": 11,
     "unfilled": 830,
     "delta_units": 750,
+    "selected_supply_units": 900,
+    "incremental_remaining_units": 150,
     "conditional_sales_usd": 9250,
     "extra_cost_usd": 1750,
+    "cost_per_incremental_unit_usd": 2.33,
     "conditional_contribution_usd": 2250.0,
     "contribution_pct": 0.2432,
     "break_even_loss_fraction": 0.4375,
@@ -253,6 +298,7 @@
       "owner": "물류 / 영업지원",
       "action_due": "2026-12-23",
       "action": "서류·출고 슬롯 최종 확인 후 바이어 안내",
+      "approval_review": "물류 출고 조건 확인",
       "unfilled_order_value_usd": 0
     },
     {
@@ -271,6 +317,7 @@
       "owner": "물류 / 영업지원",
       "action_due": "2026-12-23",
       "action": "서류·출고 슬롯 최종 확인 후 바이어 안내",
+      "approval_review": "물류 출고 조건 확인",
       "unfilled_order_value_usd": 0
     },
     {
@@ -289,6 +336,7 @@
       "owner": "물류 / 영업지원",
       "action_due": "2026-12-23",
       "action": "서류·출고 슬롯 최종 확인 후 바이어 안내",
+      "approval_review": "물류 출고 조건 확인",
       "unfilled_order_value_usd": 0
     },
     {
@@ -307,6 +355,7 @@
       "owner": "SCM / 영업지원",
       "action_due": "2026-12-23",
       "action": "공장 ETA·적격 거점 재확인, 분할 출고 동의 요청",
+      "approval_review": "SCM·물류 적격성 확인, 영업팀장 비용 승인 검토",
       "unfilled_order_value_usd": 5000
     },
     {
@@ -325,6 +374,7 @@
       "owner": "물류 / 영업지원",
       "action_due": "2026-12-23",
       "action": "서류·출고 슬롯 최종 확인 후 바이어 안내",
+      "approval_review": "물류 출고 조건 확인",
       "unfilled_order_value_usd": 0
     },
     {
@@ -343,6 +393,7 @@
       "owner": "물류 / 영업지원",
       "action_due": "2026-12-23",
       "action": "서류·출고 슬롯 최종 확인 후 바이어 안내",
+      "approval_review": "물류 출고 조건 확인",
       "unfilled_order_value_usd": 0
     },
     {
@@ -360,7 +411,8 @@
       "root_cause_hypothesis": "필수 문서 미확인",
       "owner": "인허가 담당",
       "action_due": "2026-12-22",
-      "action": "필수 자료 확인 전 출고 보류, 완료 예정일 회신",
+      "action": "12.22 미회신 시 출고 홀드 유지, 물류와 차기 선적 슬롯 협의 후 바이어 일정 재안내",
+      "approval_review": "인허가 담당 확인 후 물류 출고 해제",
       "unfilled_order_value_usd": 18400
     },
     {
@@ -379,6 +431,7 @@
       "owner": "물류 / 영업지원",
       "action_due": "2026-12-23",
       "action": "서류·출고 슬롯 최종 확인 후 바이어 안내",
+      "approval_review": "물류 출고 조건 확인",
       "unfilled_order_value_usd": 0
     },
     {
@@ -397,6 +450,7 @@
       "owner": "물류 / 영업지원",
       "action_due": "2026-12-23",
       "action": "서류·출고 슬롯 최종 확인 후 바이어 안내",
+      "approval_review": "물류 출고 조건 확인",
       "unfilled_order_value_usd": 0
     },
     {
@@ -415,6 +469,7 @@
       "owner": "SCM / 영업지원",
       "action_due": "2026-12-23",
       "action": "공장 ETA·적격 거점 재확인, 분할 출고 동의 요청",
+      "approval_review": "SCM·물류 적격성 확인, 영업팀장 비용 승인 검토",
       "unfilled_order_value_usd": 770
     },
     {
@@ -433,6 +488,7 @@
       "owner": "SCM / 영업지원",
       "action_due": "2026-12-23",
       "action": "공장 ETA·적격 거점 재확인, 분할 출고 동의 요청",
+      "approval_review": "SCM·물류 적격성 확인, 영업팀장 비용 승인 검토",
       "unfilled_order_value_usd": 600
     },
     {
@@ -451,6 +507,7 @@
       "owner": "물류 / 영업지원",
       "action_due": "2026-12-23",
       "action": "서류·출고 슬롯 최종 확인 후 바이어 안내",
+      "approval_review": "물류 출고 조건 확인",
       "unfilled_order_value_usd": 0
     },
     {
@@ -469,6 +526,7 @@
       "owner": "물류 / 영업지원",
       "action_due": "2026-12-23",
       "action": "서류·출고 슬롯 최종 확인 후 바이어 안내",
+      "approval_review": "물류 출고 조건 확인",
       "unfilled_order_value_usd": 0
     },
     {
@@ -487,6 +545,7 @@
       "owner": "물류 / 영업지원",
       "action_due": "2026-12-23",
       "action": "서류·출고 슬롯 최종 확인 후 바이어 안내",
+      "approval_review": "물류 출고 조건 확인",
       "unfilled_order_value_usd": 0
     },
     {
@@ -505,6 +564,7 @@
       "owner": "물류 / 영업지원",
       "action_due": "2026-12-23",
       "action": "서류·출고 슬롯 최종 확인 후 바이어 안내",
+      "approval_review": "물류 출고 조건 확인",
       "unfilled_order_value_usd": 0
     },
     {
@@ -523,6 +583,7 @@
       "owner": "SCM / 영업지원",
       "action_due": "2026-12-23",
       "action": "공장 ETA·적격 거점 재확인, 분할 출고 동의 요청",
+      "approval_review": "SCM·물류 적격성 확인, 영업팀장 비용 승인 검토",
       "unfilled_order_value_usd": 3600
     }
   ],
