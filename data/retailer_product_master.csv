@@ -1,0 +1,7 @@
+product,pack,market,retailer,retailer_code,identifier,identifier_type,display_availability,source,source_age
+Zero Pore Pad,70 ct,US,Target,95087437,8800256114665,UPC,In Stock,https://www.target.com/p/-/A-95087437,today
+PDRN Pink Peptide Serum,30 ml,US,Target,95087440,8800256108053,UPC,In Stock,https://www.target.com/p/-/A-95087440,today
+Collagen Night Wrapping Mask,75 ml,US,Target,95087449,8800256113217,UPC,In Stock,https://www.target.com/p/-/A-95087449,today
+Zero Pore Pad 2.0,70 ct,New Zealand,Mighty Ape (Rare Beauty),RBE-WE6YA1135115625,8800256114665,Listed identifier,Located outside New Zealand,https://www.mightyape.co.nz/mn/buy/medicube-zero-pore-pad-20-70-pads-08800256114665/,yesterday
+PDRN Pink Peptide Serum,30 ml,New Zealand,Kiss and Makeup,,8800256108053,UPC,In Stock; max purchase 2,https://kissandmakeup.co.nz/medicube-pdrn-pink-peptide-serum/,2 months ago
+Collagen Night Wrapping Mask,,New Zealand,Kiss and Makeup,,8800256113217,UPC,In Stock,https://kissandmakeup.co.nz/medicube-collagen-night-wrapping-mask//,today

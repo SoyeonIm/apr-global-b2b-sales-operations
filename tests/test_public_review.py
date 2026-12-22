@@ -19,3 +19,31 @@ class TestPublicReview(unittest.TestCase):
         r=next(x for x in self.nz if x['product']=='PDRN Pink Collagen Gel Mask')
         self.assertEqual(r['farmers_pair_avg_nzd'],'29.99')
         self.assertEqual(r['price_gap_nzd'],'-5.00')
+
+class TestProductMaster(unittest.TestCase):
+    def test_identifier_check_digit(self):
+        from analytics import gtin_valid
+        self.assertTrue(gtin_valid('8800256114665'))
+        self.assertFalse(gtin_valid('8800256114666'))
+        self.assertFalse(gtin_valid(''))
+    def test_sql_join(self):
+        from analytics import reconcile
+        master,pairs=reconcile()
+        self.assertEqual(len(master),6)
+        self.assertEqual(len(pairs),3)
+        self.assertEqual(pairs.gtin.nunique(),3)
+        self.assertEqual((pairs.match_type=='UPC 일치').sum(),2)
+    def test_marketplace_origin(self):
+        from analytics import reconcile
+        _,pairs=reconcile()
+        pad=pairs.loc[pairs.gtin=='8800256114665'].iloc[0]
+        self.assertEqual(pad.nz_availability,'Located outside New Zealand')
+        self.assertEqual(pad.match_type,'상품 식별번호 일치')
+    def test_page_integrated(self):
+        from pathlib import Path
+        page=(Path(__file__).resolve().parents[1]/'index.html').read_text()
+        self.assertIn('Soyeon Im',page)
+        self.assertNotIn('Soyeon Joy Im',page)
+        self.assertNotIn('href="output/',page)
+        self.assertIn('8800256114665',page)
+        self.assertEqual(page.count('<section>'),5)

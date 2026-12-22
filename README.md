@@ -1,32 +1,32 @@
-# 메디큐브 해외 유통 상품 리뷰
+# 메디큐브 해외 거래처 상품·재고 리뷰
 
-임소연 (Soyeon Joy Im) | 2026년 12월
+임소연 (Soyeon Im) | 2026년 12월
 
 **[포트폴리오 보고서 보기](https://soyeonim.github.io/apr-global-b2b-sales-operations/)**
 
-Chemist Warehouse NZ의 매장별 판매·재고 리뷰 경험을 참고하여 미국·캐나다·뉴질랜드에서 관측한 메디큐브 상품의 구매 신호, 판매 상태, 유통기한, 프로모션을 정리했습니다.
+Chemist Warehouse의 매장별 판매·재고 분석 및 매니저 미팅 자료 경험을 바탕으로 메디큐브의 해외 리테일 상품 정보를 정리한 프로젝트입니다. 실제 공개 판매처의 구매 표시, 재고 상태, 유통기한, 상품 식별번호와 프로모션 정보를 검토했습니다.
 
-| 분석 | 원자료 | 분석표 |
-|---|---|---|
-| 미국 Target 구매 표시 | [상품별 수집 데이터](data/target_purchase_signals.csv) | [구매 신호](output/target_purchase_review.csv) |
-| 캐나다·뉴질랜드 유통기한·재고 | [상품별 수집 데이터](data/retail_expiry_signals.csv) | [잔여 유통기한 및 할인](output/retail_expiry_review.csv) |
-| 뉴질랜드 판매 가격 | [상품별 수집 데이터](data/nz_retail_snapshot.csv) | [행사 가격 비교](output/nz_price_review.csv) |
-
-## 분석 과정
+## 분석 흐름
 
 ```mermaid
 flowchart LR
- A[리테일 데이터 수집] --> B[상품 및 규격 정리]
- B --> C[구매·할인·기한 비교]
- C --> D[재고 리뷰 항목 선정]
+ A[리테일 데이터 수집] --> B[pandas 데이터 정리]
+ B --> C[SQL 상품코드 대사]
+ C --> D[판매·재고 리뷰]
+ D --> E[보고서 시각화]
 ```
 
-수집일: 2026-12-22. 원자료에는 판매처 링크와 검색 수집 시점 정보가 포함됩니다.
-Target의 공개 구매 표시값은 하한으로 기록하며, 공개되지 않은 재고 수량·판매 실적·유통기한은 추정하지 않습니다.
+- Python / pandas: 상품별 수집값 정리와 데이터 검증
+- SQLite SQL: 미국·뉴질랜드 판매처 상품 식별번호 매칭
+- JavaScript: 보고서 상품 검색, 상품군 필터 및 표 정렬
+- HTML/CSS: 화면 크기에 맞춘 보고서
 
-## 보고서 재생성
+수집일은 2026-12-22이며, 실제 상품 출처는 보고서 내 상품명 또는 가격에 연결했습니다. 수집된 공개 데이터 및 분석용 원자료는 이 저장소의 `data/`에 보관되어 있습니다.
+
+## 재현
 
 ```bash
+pip install -r requirements.txt
 python report.py
 python -m unittest discover -s tests
 ```

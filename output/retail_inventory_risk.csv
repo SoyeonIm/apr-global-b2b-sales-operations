@@ -1,9 +1,0 @@
-﻿channel,sku,stock,received_28d,sold_28d,oos_days,remaining_shelf_days,unit_cost_usd,target_weeks,min_receipt_shelf_days,opening_stock,adjustment_28d,book_stock,stock_variance,reconciled,doi_days,demand_censored,sell_through_pct,weeks_cover,excess_units,excess_value_usd,days_to_sell,shelf_risk,receipt_shelf_risk,risk,action
-NZ Pharmacy,PAD-STD,80,0,45,7,620,8.0,8,180,125,0,80,0,True,49.8,True,36.0,7.1,,,50,False,False,반복 품절,"품절 손실 확인, 동일 SKU 거점 이동 또는 재주문 검토"
-NZ Department,PAD-STD,480,120,80,0,560,8.0,8,180,440,0,480,0,True,168.0,False,14.3,24.0,320,2560.0,168,False,False,과잉재고,"추가 발주 조정, 진열·프로모션 또는 이동 검토"
-NZ Pharmacy,PDRN-30,360,180,24,0,440,10.0,8,180,204,0,360,0,True,420.0,False,6.2,60.0,312,3120.0,420,False,False,과잉재고,"추가 발주 조정, 진열·프로모션 또는 이동 검토"
-NZ Department,PDRN-30,70,80,110,2,410,10.0,8,180,100,0,70,0,True,17.8,True,61.1,2.5,,,18,False,False,정상 검토,정상 재주문 모니터링
-US Beauty,MASK-75,320,100,80,0,95,9.0,8,180,300,0,320,0,True,112.0,False,20.0,16.0,160,1440.0,112,True,True,과잉재고 · 잔여 유통기한,"배치·기한 확인, 적격 채널 및 판매 가능 여부 검토"
-US Mass,MASK-75,150,160,190,1,420,9.0,8,180,180,0,150,0,True,22.1,True,55.9,3.2,,,23,False,False,정상 검토,정상 재주문 모니터링
-US Club,PAD-CLUB,800,0,0,0,480,16.0,8,180,815,0,815,-15,False,,False,,,,,,True,False,재고 대사 불일치 · 무판매 · 과잉재고 · 잔여 유통기한,ERP/POS 재고·반품·조정 대사 후 재판정
-US Beauty,BOOSTER,70,30,35,0,,90.0,8,,75,0,70,0,True,56.0,False,33.3,8.0,0,0.0,56,False,False,정상 검토,정상 재주문 모니터링
