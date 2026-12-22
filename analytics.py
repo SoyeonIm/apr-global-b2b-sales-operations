@@ -28,3 +28,30 @@ def profile():
     assert not inv.duplicated(['retailer','product']).any()
     assert not nz.duplicated(['product','size']).any()
     return {'purchase_rows':len(p),'expiry_rows':len(inv),'price_rows':len(nz),'clearance_rows':int(inv.clearance.eq('yes').sum()),'sold_out_rows':int(inv.display_status.eq('Sold out').sum())}
+
+
+def target_item_master():
+    data=pd.read_csv(ROOT/'data/target_item_master.csv',dtype=str,keep_default_na=False)
+    assert not data.eq('').any().any()
+    for col in ['product','tcin','upc','dpci']:
+        assert data[col].is_unique
+    assert data.upc.map(gtin_valid).all()
+    return data
+
+
+def bundle_review():
+    from decimal import Decimal
+    items=target_item_master()
+    components=pd.read_csv(ROOT/'data/target_bundle_components.csv',dtype=str,keep_default_na=False)
+    assert not components.duplicated(['bundle_tcin','component_tcin']).any()
+    with sqlite3.connect(':memory:') as db:
+        items.to_sql('items',db,index=False)
+        components.to_sql('components',db,index=False)
+        rows=pd.read_sql_query('SELECT c.*, i.product,i.pack,i.upc,i.price_usd,i.source AS item_source FROM components c JOIN items i ON c.component_tcin=i.tcin ORDER BY c.rowid',db)
+    assert len(rows)==len(components)==4
+    assert rows.bundle_tcin.nunique()==1
+    assert rows.qty.eq('1').all()
+    total=sum(Decimal(r.price_usd)*int(r.qty) for r in rows.itertuples())
+    assert total==Decimal(rows.separate_total_usd.iloc[0])
+    bundle=Decimal(rows.bundle_price_usd.iloc[0])
+    return rows, total, bundle, total-bundle

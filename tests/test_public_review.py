@@ -11,10 +11,9 @@ class TestPublicReview(unittest.TestCase):
         r=next(x for x in self.expiry if x['product']=='Retinol Boosting Serum')
         self.assertEqual(r['remaining_days'],150)
         self.assertEqual(float(r['discount_pct']),30)
-    def test_missing_shelf_not_estimated(self):
-        r=next(x for x in self.expiry if x['retailer']=='HIKOCO')
-        self.assertEqual(r['remaining_days'],'')
-        self.assertEqual(r['display_status'],'Unconfirmed')
+    def test_confirmed_shelf_rows(self):
+        self.assertEqual(len(self.expiry),5)
+        self.assertTrue(all(r['expiry'] and r['display_status'] in ('Add to cart','Sold out') for r in self.expiry))
     def test_promo(self):
         r=next(x for x in self.nz if x['product']=='PDRN Pink Collagen Gel Mask')
         self.assertEqual(r['farmers_pair_avg_nzd'],'29.99')
@@ -46,4 +45,25 @@ class TestProductMaster(unittest.TestCase):
         self.assertNotIn('Soyeon Joy Im',page)
         self.assertNotIn('href="output/',page)
         self.assertIn('8800256114665',page)
-        self.assertEqual(page.count('<section>'),5)
+        self.assertEqual(page.count('<section>'),6)
+        self.assertNotIn('HIKOCO',page)
+        self.assertNotIn('미확인',page)
+    def test_bundle_components(self):
+        from decimal import Decimal
+        from analytics import bundle_review,target_item_master
+        rows,total,bundle,saving=bundle_review()
+        self.assertEqual(len(target_item_master()),10)
+        self.assertEqual(len(rows),4)
+        self.assertEqual((total,bundle,saving),(Decimal('81.96'),Decimal('77.86'),Decimal('4.10')))
+    def test_asset_integrity(self):
+        import csv
+        from pathlib import Path
+        base=Path(__file__).resolve().parents[1]
+        with (base/'data/product_images.csv').open() as f:
+            assets=list(csv.DictReader(f))
+        self.assertEqual(len(assets),18)
+        for row in assets:
+            asset=base/'assets/products'/row['asset']
+            self.assertTrue(asset.is_file())
+            self.assertIn('assets/products/'+row['asset'],(base/'index.html').read_text())
+
