@@ -1,22 +1,34 @@
 """Normalize and reconcile publicly observed retailer product identifiers."""
 from pathlib import Path
 import sqlite3
+import re
+from decimal import Decimal
 import pandas as pd
 
 ROOT=Path(__file__).parent
 def gtin_valid(code):
     return len(code)==13 and code.isdigit() and (10-sum(int(c)*(3 if i%2 else 1) for i,c in enumerate(code[:-1]))%10)%10==int(code[-1])
+def normalize_pack(value):
+    """Canonical quantity/unit for stated retail pack sizes; never infer a missing size."""
+    m=re.fullmatch(r'\s*(\d+(?:\.\d+)?)\s*(ml|g|ct|sheets|pads)\s*',value.lower())
+    if not m:
+        return ''
+    amount,unit=m.groups()
+    return f"{Decimal(amount).normalize():f} {'ct' if unit in ('sheets','pads') else unit}"
+
 def reconcile():
     master=pd.read_csv(ROOT/'data/retailer_product_master.csv',dtype=str,keep_default_na=False)
     required=['product','market','retailer','identifier','identifier_type','source']
     assert not master[required].eq('').any().any()
     assert not master.duplicated(['market','retailer','identifier']).any()
+    master['normalized_pack']=master['pack'].map(normalize_pack)
     master['valid_gtin']=master['identifier'].map(gtin_valid)
     assert master.valid_gtin.all()
     with sqlite3.connect(':memory:') as db:
         master.to_sql('retailer_master',db,index=False)
         pairs=pd.read_sql_query((ROOT/'reconcile.sql').read_text(),db)
     assert len(pairs)==3
+    assert (pairs.pack_match=='규격 일치').sum()==2
     return master,pairs
 
 def profile():
@@ -55,3 +67,23 @@ def bundle_review():
     assert total==Decimal(rows.separate_total_usd.iloc[0])
     bundle=Decimal(rows.bundle_price_usd.iloc[0])
     return rows, total, bundle, total-bundle
+
+def bundle_demand(bundle_units, standalone=None):
+    """Expand bundle orders to their component units and add standalone units once."""
+    rows, *_=bundle_review()
+    standalone=standalone or {}
+    if not isinstance(bundle_units,int) or bundle_units<0:
+        raise ValueError('bundle_units must be a nonnegative integer')
+    if any(not isinstance(v,int) or v<0 for v in standalone.values()):
+        raise ValueError('standalone quantities must be nonnegative integers')
+    return {r.component_tcin:bundle_units*int(r.qty)+standalone.get(r.component_tcin,0) for r in rows.itertuples()}
+
+
+def complete_bundle_capacity(available):
+    """Capacity for complete bundles, before any allocation or fulfillment policy."""
+    rows,*_=bundle_review()
+    if any(not isinstance(v,int) or v<0 for v in available.values()):
+        raise ValueError('available quantities must be nonnegative integers')
+    if any(r.component_tcin not in available for r in rows.itertuples()):
+        raise ValueError('all component quantities required')
+    return min(available[r.component_tcin]//int(r.qty) for r in rows.itertuples())

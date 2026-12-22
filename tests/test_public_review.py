@@ -18,6 +18,7 @@ class TestPublicReview(unittest.TestCase):
         r=next(x for x in self.nz if x['product']=='PDRN Pink Collagen Gel Mask')
         self.assertEqual(r['farmers_pair_avg_nzd'],'29.99')
         self.assertEqual(r['price_gap_nzd'],'-5.00')
+        self.assertEqual(r['farmers_pair_total_nzd'],'59.99')
 
 class TestProductMaster(unittest.TestCase):
     def test_identifier_check_digit(self):
@@ -32,6 +33,7 @@ class TestProductMaster(unittest.TestCase):
         self.assertEqual(len(pairs),3)
         self.assertEqual(pairs.gtin.nunique(),3)
         self.assertEqual((pairs.match_type=='UPC 일치').sum(),2)
+        self.assertEqual((pairs.pack_match=='규격 일치').sum(),2)
     def test_marketplace_origin(self):
         from analytics import reconcile
         _,pairs=reconcile()
@@ -48,6 +50,9 @@ class TestProductMaster(unittest.TestCase):
         self.assertEqual(page.count('<section>'),6)
         self.assertNotIn('HIKOCO',page)
         self.assertNotIn('미확인',page)
+        self.assertNotIn('매니저 미팅',page)
+        self.assertNotIn('경험을 바탕',page)
+        self.assertIn('분석 과정',page)
     def test_bundle_components(self):
         from decimal import Decimal
         from analytics import bundle_review,target_item_master
@@ -67,3 +72,18 @@ class TestProductMaster(unittest.TestCase):
             self.assertTrue(asset.is_file())
             self.assertIn('assets/products/'+row['asset'],(base/'index.html').read_text())
 
+
+    def test_normalize_pack(self):
+        from analytics import normalize_pack
+        self.assertEqual(normalize_pack('30ml'),'30 ml')
+        self.assertEqual(normalize_pack('70 pads'),'70 ct')
+        self.assertEqual(normalize_pack(''),'')
+    def test_bundle_expansion_and_capacity(self):
+        from analytics import bundle_demand,complete_bundle_capacity
+        # Unit tests exercise calculations, not real inventory.
+        self.assertEqual(bundle_demand(2,{'95087440':3})['95087440'],5)
+        self.assertEqual(bundle_demand(1),{k:1 for k in ['95087439','95087440','95087436','95087438']})
+        self.assertEqual(complete_bundle_capacity({'95087439':4,'95087440':2,'95087436':5,'95087438':3}),2)
+        self.assertEqual(complete_bundle_capacity({'95087439':0,'95087440':2,'95087436':5,'95087438':3}),0)
+        with self.assertRaises(ValueError):
+            complete_bundle_capacity({'95087439':4})
