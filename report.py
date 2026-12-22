@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 from html import escape
 import csv
-from analytics import reconcile, profile, target_item_master, bundle_review
+from analytics import reconcile, profile, target_item_master, bundle_review, money_round, price_promo, cross_channel_audit
 
 ROOT=Path(__file__).parent
 AS_OF=date(2026,12,22)
@@ -34,12 +34,16 @@ def build():
     target.sort(key=lambda x:x['monthly_purchase_floor'],reverse=True)
     for x in expiry:
         x['remaining_days']=(date.fromisoformat(x['expiry'])-AS_OF).days if x['expiry'] else ''
-        x['discount_pct']=round(100*(1-Decimal(x['display_price'])/Decimal(x['regular_price'])),1) if x['regular_price'] else ''
+        x['discount_pct']=(100*(1-Decimal(x['display_price'])/Decimal(x['regular_price']))).quantize(Decimal('.1'),rounding=ROUND_HALF_UP) if x['regular_price'] else ''
+        x['expected_30pct_cad']=str(money_round(Decimal(x['regular_price'])*Decimal('.7'))) if x['regular_price'] else ''
+        x['price_qc_delta_cad']=str(Decimal(x['display_price'])-Decimal(x['expected_30pct_cad'])) if x['expected_30pct_cad'] else ''
     expiry.sort(key=lambda x:(x['remaining_days']=='',x['remaining_days'] or 0))
     for x in nz:
-        x['farmers_pair_avg_nzd']=str((Decimal(x['farmers_nzd'])*Decimal('0.75')).quantize(Decimal('.01')))
-        x['price_gap_nzd']=str(Decimal(x['farmers_pair_avg_nzd'])-Decimal(x['chemist_nzd']))
-        x['farmers_pair_total_nzd']=str((Decimal(x['farmers_nzd'])*Decimal('1.5')).quantize(Decimal('.01'),rounding=ROUND_HALF_UP))
+        total,avg,gap,spend_gap=price_promo(x['farmers_nzd'],x['chemist_nzd'])
+        x['farmers_pair_total_nzd']=str(total)
+        x['farmers_pair_avg_nzd']=str(avg)
+        x['price_gap_nzd']=str(gap)
+        x['order_spend_gap_nzd']=str(spend_gap)
     save('target_purchase_review.csv',target);save('retail_expiry_review.csv',expiry);save('nz_price_review.csv',nz)
     return target,expiry,nz
 
@@ -47,6 +51,12 @@ t,r,nz=build()
 master,pairs=reconcile()
 summary=profile()
 pairs=pairs.to_dict('records')
+audit=cross_channel_audit()
+audit.to_csv(ROOT/'output'/'item_master_audit.csv',index=False,encoding='utf-8-sig')
+missing=audit[audit.status.eq('NO_NZ_RECORD')]
+pack_gap=audit[audit.status.eq('PACK_FIELD_GAP')]
+matched=audit[audit.status.eq('MATCHED')]
+
 by={x['product']:x for x in t}
 photos={x['product']:x['asset'] for x in read('product_images.csv')}
 item_master={x['product']:x for x in target_item_master().to_dict('records')}
@@ -79,6 +89,8 @@ for x in r:
     age=source_age(x['source_age'])
     discount=f"{x['discount_pct']:.0f}%" if x['discount_pct']!='' else '—'
     price=(money(x['regular_price'])+' → ' if x['regular_price'] else '')+money(x['display_price'])
+    if x['expected_30pct_cad']:
+        price+=f'<small>30% 환산 {money(x["expected_30pct_cad"])} · Δ {Decimal(x["price_qc_delta_cad"]):+.2f}</small>'
     severity='warn' if remain<=180 else ''
     rem=f'<div class="shelf"><span class="shelf-track"><i style="width:{remain/365*100:.1f}%"></i></span><strong class="{severity}">{remain}일</strong></div>'
     flag=' class="warn"' if x['display_status']=='Sold out' else ''
@@ -87,7 +99,8 @@ for x in r:
 inventory=f'''
 <p class="meta">Kbeauty Canada · 5 SKU · 기준일 2026.12.22 · CAD</p>
 {sortable_table(['상품 / 거래처','유통기한','잔여일','표시 가격','할인','판매 상태'],expiry_rows,'inventory','expiry-table')}
-{callout('Clearance 적용 시점 비교','잔여 180일을 분석 기준으로 분류한 결과, Clearance 4종 중 3종은 잔여 258~288일입니다. Retinol과 Hyaluronic은 잔여 150일로 동일하지만 각각 할인 판매와 Sold out으로 나타납니다. 따라서 이 자료는 판매 상태별 검토 대상을 선별하는 데 활용하고, 소진 우선순위는 Lot별 On-hand와 최근 Sell-out을 연결해 산정합니다.')}
+{callout('Clearance와 잔여 유통기한','Clearance 4종 중 3종은 잔여 258~288일입니다. Kbeauty Canada는 정기 할인과 Clearance 행사를 운영한다고 안내하므로, 일괄 30% 할인은 유통기한 단독으로 설명할 수 없습니다. 행사 유형·시작일과 Lot별 판매 속도를 확인해 소진 대상과 일반 행사 상품을 구분하는 것이 적절합니다.')}
+<div class="qc-line"><b>Price QC</b> · 30% 할인 환산가(소수 둘째 자리 반올림)와 실제 표시가 대사: 4건 모두 CAD 0.01 차이. 실제 표시가를 보존했습니다. <a href="https://kbeauty.ca/pages/about-us" target="_blank" rel="noopener">판매처 행사 안내</a></div>
 <p class="meta">잔여 Shelf life = 표시 유통기한 − 2026.12.22 · 180일은 분석용 구분 기준 (막대 최대 365일)</p>
 '''
 target_rows=[]
@@ -109,20 +122,29 @@ for x in nz:
     price_rows.append([product_cell(x['product'],detail=x['size']),link(x['chemist_source'],'$'+money(x['chemist_nzd'])),link(x['farmers_source'],'$'+money(x['farmers_nzd'])),'$'+money(x['farmers_pair_total_nzd']),'$'+money(x['farmers_pair_avg_nzd']),f'<strong class="{"warn" if gap<0 else ""}">{gap:+.2f}</strong>'])
 prices=f'''
 <p class="meta">뉴질랜드 Chemist Warehouse와 Farmers · 온라인 표시 가격 · 2026.12.22 · NZD</p>
-{table(['상품 / 규격','Chemist Warehouse','Farmers 단품','Farmers 2개 총액','개당 평균','가격 차이*'],price_rows,'price')}
-{callout('단가 절감과 실제 구매 금액','3종 모두 단품 가격은 Chemist Warehouse가 낮습니다. Farmers의 두 번째 50% 할인 적용 후에는 Gel Mask만 개당 NZ$5.00 저렴해집니다. 다만 2개 구매 총액은 약 NZ$59.99로, Chemist Warehouse 단품보다 약 NZ$25 높은 결제가 필요합니다. 따라서 개당 가격과 주문당 지출을 나눠 비교했습니다.')}
-<p class="meta">* Farmers 2개 평균 − Chemist Warehouse 단품 가격. 동일 상품 2개 구매, 두 번째 50% 할인 적용. 총액과 평균가는 각각 반올림.</p>
+{table(['상품 / 규격','Chemist Warehouse','Farmers 단품','Farmers 2개 계산가','개당 평균','가격 차이*'],price_rows,'price')}
+{callout('단가 절감과 실제 구매 금액','3종 모두 단품 가격은 Chemist Warehouse가 낮습니다. Farmers의 두 번째 50% 할인 적용 후에는 Gel Mask만 개당 NZ$4.99 저렴해집니다. 다만 2개 구매 계산 총액은 NZ$59.99로, Chemist Warehouse 단품보다 NZ$25.00 높습니다. 따라서 개당 가격과 주문당 지출을 나눠 비교했습니다.')}
+<p class="meta">* Farmers 2개 평균 − Chemist Warehouse 단품 가격. 동일 상품 2개 구매, 두 번째 50% 할인 적용. Decimal ROUND_HALF_UP: 총액 = 단품 × 1.5, 개당 평균 = 반올림된 총액 ÷ 2. 각 계산 단계 소수 둘째 자리 반올림.</p>
 '''
 sku_rows=[]
 for x in pairs:
     nz_name=link(x['nz_source'],x['nz_retailer'])+'<small>'+e(x['nz_product'])+'</small>'
-    pack_check=('<strong>규격 일치</strong><small>'+e(x['us_normalized_pack']+' = '+x['nz_normalized_pack'])+'</small>') if x['pack_match']=='규격 일치' else '식별번호 대사'
+    pack_check=('<strong>규격 일치</strong><small>'+e(x['us_normalized_pack']+' = '+x['nz_normalized_pack'])+'</small>') if x['pack_match']=='규격 일치' else '규격 검증 보류'
     sku_rows.append([product_cell(x['us_product'],detail=x['us_pack']),f'<code>{e(x["gtin"])}</code><small>{e(x["match_type"])}</small>',link(x['us_source'],'Target · '+x['tcin']),nz_name,pack_check])
+gap_products=' · '.join(e(v) for v in missing['product'])
+purchase_gaps=[x['product'] for x in t if x['product'] not in item_master]
 sku=f"""
 <p>판매처별 상품 목록을 식별번호 기준으로 JOIN한 후, 수량·용량 표기를 표준화해 규격까지 일치하는 상품을 분리했습니다.</p>
 {table(['상품 / 미국 규격','공개 식별번호','미국 판매처 코드','NZ 판매처','대사 결과'],sku_rows,'master')}
 {callout('식별번호와 판매 규격의 이중 검증','3개의 식별번호 매칭 중 Zero Pore Pad(70 ct)·PDRN Serum(30 ml)은 규격도 일치합니다. Zero Pore Pad의 Mighty Ape 판매 페이지에는 상품 소재지가 뉴질랜드 외부로 표기되어, 판매 국가와 출고 거점을 별도 필드로 관리할 필요가 있음을 보여줍니다.')}
-<p class="meta">SQL JOIN: 6개 레코드 → 식별번호 매칭 3건 → 규격 일치 2건 · Target UPC 체크디지트 10건 검증</p>
+<h3>Reconciliation Log</h3>
+<div class="audit-stats"><span><b>{len(audit)}</b> Target UPC</span><span><b>{len(matched)}</b> 규격 일치</span><span><b>{len(pack_gap)}</b> 규격 검증 보류</span><span><b>{len(missing)}</b> NZ 표본 내 대응 코드 없음</span></div>
+{table(['예외 유형','대상','처리 기준'],[
+['PACK FIELD GAP · 1건',e(pack_gap.iloc[0]['product'])+'<small>NZ 상품 규격 필드 공란</small>','식별번호 매칭만 유지 · 규격 일치 집계 제외'],
+['NO NZ RECORD · 7건',gap_products,'수집한 NZ 식별번호 3건과 LEFT JOIN 결과 · 매칭 집계 제외'],
+['PURCHASE CODE GAP · 2건',' · '.join(e(v) for v in purchase_gaps),'수집한 Item Master에 연결할 코드 없음 · 구매 신호 표에만 유지']
+], 'review audit')}
+<p class="meta">Target Item Master 10건 vs NZ 식별번호 표본 3건 · UPC 10건 체크디지트 통과. 구매 신호 데이터 10건 중 8건 Item Master 연결 · Bundle 구성품 2건 추가로 Item Master 총 10건.</p>
 """
 bundle_cards=[]
 for x in bundle_rows.to_dict('records'):
@@ -135,14 +157,14 @@ bundle=f"""
 {callout('Bundle 판매와 출고 수량 분리','Bundle 1개 주문은 구성 SKU별 1개씩, 총 4개 수요로 전개됩니다. Target의 분리 배송 안내를 반영해 주문 단위와 구성품 단위 출고 수량을 구분했습니다. 단품 판매와 Bundle 판매를 구성 SKU에서 합산하고 상위 Bundle 코드는 제외합니다. 완전 구성 가능 수량과 부분 출고 수량을 분리하면 주문별 미출고를 추적할 수 있습니다. 부분 출고 여부는 거래처 주문 조건과 대사합니다.')}
 """
 review=f"""
-<p class="meta">수집 데이터와 연결할 실무 관리 지표 · 계산 및 대사 기준</p>
-{table(['관리 대상','분석 결과','추가 데이터 및 산출 기준'],[
-['Shelf life','Clearance 4종 중 3종 잔여 180일 초과','Lot / Expiry / On-hand · 도착 시 잔여일 = 잔여일 − Lead time; 거래처 최소 잔여일과 비교'],
-['판매·출고','70 ct Pad 구매 표시 104k+ / 4k+','Open PO / In-transit / Available Qty · WOS = 가용재고 ÷ 주평균 Sell-out · 미출고 = 요청수량 − 누적 출고수량'],
-['Bundle 출고','1 Bundle → 4개 Component SKU','주문 Line / Shipment ID · 구성품별 미출고 수량 대사'],
-['Item Master','식별번호 3건 / 규격까지 일치 2건','Retailer SKU / UOM / 출고 거점 / HS Code·국가별 라벨 자료'],
-['Promotion','Gel Mask 개당 가격 역전','행사 전·중·후 구성 SKU별 Sell-out을 비교해 순증 수량 산정 · 단품과 Bundle 이동량 구분'],
-], 'review')}
+<p class="meta">공개 데이터 분석 결과를 ERP·판매 이력으로 연결하는 관리 기준 및 처리 시점(제안)</p>
+{table(['관리 대상','확인할 지표 / 데이터','판단 Trigger 및 처리','담당 / 기준 시점'],[
+['Shelf life','Lot / Expiry / On-hand · 도착 시 잔여일 = 잔여일 − Lead time','거래처 최소 잔여일 미달 → 출고 보류, 대체 Lot 확인 및 처분 검토','SCM · MD / 출고 확정 전'],
+['판매·출고','Open PO / In-transit / Available Qty / WOS','가용수량 &lt; 잔여 주문량 또는 ETA &gt; 요청일 → 대체 수량·일정 확인','Sales Ops · SCM / 당일'],
+['Bundle 출고','Component Qty / Shipment ID / 잔여 주문량','구성품 부족 → 완전 구성 수량 계산, 부분 출고 조건 확인','Sales Ops · 물류 / 출고 확정 전'],
+['Item Master','UPC / UOM / 국가별 라벨·인증자료','코드·규격 불일치 또는 필수 서류 누락 → 마스터·서류 확인 후 출고','MD · RA / 신규 SKU 등록 및 출고 전'],
+['Promotion','행사 전·중·후 Sell-out / 주문 수량 / GP%','행사 종료 후 재고·판매·수익성 비교 → 재주문 및 행사 효과 검토','MD · Finance / 행사 종료 후'],
+], 'review governance')}
 """
 css='''
 :root{--navy:#16394e;--ink:#22333d;--sub:#586b75;--line:#dfe5e7;--pale:#f3f6f7;--warn:#a14b32}
@@ -156,7 +178,7 @@ h1{font-size:clamp(28px,4vw,42px);letter-spacing:-.055em;line-height:1.22;margin
 .summary strong{display:block;font-size:28px;line-height:1.25;color:var(--navy);letter-spacing:-.035em}
 .summary small{font-size:12px;margin-top:5px}.summary p{font-size:13px;margin:4px 0 0}
 section{padding:24px 0;border-bottom:1px solid var(--line)}section:last-of-type{border:0}
-h2{font-size:23px;letter-spacing:-.045em;line-height:1.35;margin:0 0 10px;color:var(--navy)}p{margin:8px 0 12px}
+h3{font-size:16px;color:var(--navy);margin:20px 0 8px}.qc-line{font-size:12px;background:#f6f7f7;border-left:3px solid #8799a4;padding:9px 12px;margin:12px 0;color:var(--sub)}.audit-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.audit-stats span{padding:9px;background:var(--pale);font-size:11px;color:var(--sub)}.audit-stats b{display:block;font-size:21px;color:var(--navy)}.audit td:nth-child(2){max-width:480px}.governance td:first-child{width:13%}.governance td:last-child{width:19%}h2{font-size:23px;letter-spacing:-.045em;line-height:1.35;margin:0 0 10px;color:var(--navy)}p{margin:8px 0 12px}
 .meta,small{font-size:12px;color:var(--sub);line-height:1.55}small{display:block;font-size:11px;margin-top:3px}
 .insight{border-left:3px solid var(--navy);background:var(--pale);padding:10px 14px;margin:14px 0;font-size:14px}.insight p{margin:3px 0 0}
 .table-wrap{overflow-x:auto;margin:12px 0}table{width:100%;border-collapse:collapse;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}
@@ -168,7 +190,7 @@ th button{color:inherit;font:inherit;font-weight:700;background:none;border:0;pa
 .product-cell{display:flex;gap:10px;align-items:center;min-width:230px;line-height:1.35}.product-cell img{flex:0 0 58px;width:58px;height:58px;object-fit:contain;background:#fff;border:1px solid #edf0f1;border-radius:4px}.product-cell>div{min-width:0}.product-cell .item-code{font-size:10px;color:var(--sub);font-weight:400;overflow-wrap:anywhere}.bundle-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin:14px 0}.bundle-stats>div{background:var(--pale);padding:10px 15px}.bundle-stats strong{display:block;font-size:23px;color:var(--navy);letter-spacing:-.03em}.bundle-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.bundle-item{border:1px solid var(--line);padding:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}.bundle-item .product-cell{min-width:0;font-weight:600}.bundle-qty{flex:0 0 auto;text-align:right;color:var(--sub);font-size:11px}.bundle-qty strong{display:block;color:var(--navy);font-size:14px}.bundle-item img{width:70px;height:70px;flex-basis:70px}
 .warn{color:var(--warn);font-weight:700}a{color:var(--navy);text-underline-offset:3px}code{font-size:11px;font-family:monospace;white-space:nowrap}.tech{font-size:12px;color:var(--sub);padding:14px 0;border-top:1px solid var(--line)}
 [hidden]{display:none!important}:focus-visible{outline:2px solid #53798e;outline-offset:3px}
-@media(max-width:720px){.flow{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.flow>div:after{display:none}.formula-grid{grid-template-columns:1fr}main{margin:0;padding:20px 16px}.summary{gap:8px}.summary strong{font-size:21px}.summary small,.summary p{font-size:10px}.summary div{padding-right:5px}h2{font-size:21px}table{min-width:660px}table.review{min-width:460px}.table-controls span{margin-left:0}.insight{font-size:13px}.table-controls input{width:140px}section{padding:20px 0}.bundle-grid{grid-template-columns:1fr}.bundle-stats strong{font-size:17px}.bundle-stats>div{padding:8px}.product-cell{min-width:210px}}
+@media(max-width:720px){.flow{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.flow>div:after{display:none}.formula-grid{grid-template-columns:1fr}.audit-stats{grid-template-columns:repeat(2,1fr)}main{margin:0;padding:20px 16px}.summary{gap:8px}.summary strong{font-size:21px}.summary small,.summary p{font-size:10px}.summary div{padding-right:5px}h2{font-size:21px}table{min-width:660px}table.review{min-width:460px}.table-controls span{margin-left:0}.insight{font-size:13px}.table-controls input{width:140px}section{padding:20px 0}.bundle-grid{grid-template-columns:1fr}.bundle-stats strong{font-size:17px}.bundle-stats>div{padding:8px}.product-cell{min-width:210px}}
 @media print{body{background:white}main{max-width:none;margin:0;padding:0}.summary,.insight,tr{break-inside:avoid}.table-wrap{overflow:visible}.table-controls{display:none}table{min-width:0}section{padding:15px 0}h1{font-size:28pt}h2{font-size:16pt}td,th{padding:6px 5px}a{text-decoration:none}}
 '''
 js='''
@@ -191,8 +213,8 @@ const filter=()=>{let count=0;const q=search.value.trim().toLowerCase();for(cons
 search.addEventListener('input',filter);category.addEventListener('change',filter);
 '''
 header=f"""<header><div class="author">임소연 · Soyeon Im</div><h1>메디큐브 해외 Retail SKU 분석</h1><p>Sales Signals · Item Master · Inventory Review</p><p class="meta">2026년 12월 | 미국 · 캐나다 · 뉴질랜드</p></header>
-<div class="workflow"><h2>분석 과정</h2><div class="flow"><div><small>01 · Collect</small><b>상품 데이터 수집</b><p>3개국 · 6개 판매처<br>상품·가격·유통기한·코드</p></div><div><small>02 · Normalize</small><b>정제 및 표준화</b><p>판매 단위·통화·상품명<br>잔여일·할인율 계산</p></div><div><small>03 · Reconcile</small><b>SQL 데이터 대사</b><p>UPC 10건 검증<br>거래처 상품 매칭·Bundle 전개</p></div><div><small>04 · Analyze</small><b>SKU별 비교 분석</b><p>판매 신호·재고 검토 대상<br>가격 및 출고 관리 항목</p></div></div></div>
-<div class="summary"><div><strong>5 SKU</strong><small>유통기한·판매 상태 비교</small><p>Clearance 4종 · Sold out 1종</p></div><div><strong>10 SKU</strong><small>Target 구매 표시 분석</small><p>상품별 판매 단위·가격 비교</p></div><div><strong>3 / 2건</strong><small>식별번호 / 규격 일치</small><p>국가별 Item Master 대사</p></div></div>"""
+<div class="workflow"><h2>분석 과정</h2><div class="flow"><div><small>01 · Collect</small><b>상품 데이터 수집</b><p>3개국 · 6개 판매처<br>상품·가격·유통기한·코드</p></div><div><small>02 · Normalize</small><b>정제 및 표준화</b><p>판매 단위·통화·상품명<br>잔여일·할인율 계산</p></div><div><small>03 · Reconcile</small><b>SQL 데이터 대사</b><p>Target UPC 체크디지트 10건<br>거래처 상품 매칭·Bundle 전개</p></div><div><small>04 · Analyze</small><b>SKU별 비교 분석</b><p>판매 신호·재고 검토 대상<br>가격 및 출고 관리 항목</p></div></div></div>
+<div class="summary"><div><strong>5 SKU</strong><small>유통기한·판매 상태 비교</small><p>Clearance 4종 · Sold out 1종</p></div><div><strong>10 SKU</strong><small>Target 구매 표시 분석</small><p>상품별 판매 단위·가격 비교</p></div><div><strong>3건 매칭</strong><small>Target 10건 × NZ 3건 대사</small><p>규격 일치 2건 · 규격 보류 1건</p></div></div>"""
 html='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>메디큐브 해외 Retail SKU 분석 | 임소연</title><style>'+css+'</style></head><body><main>'+header+section('Shelf life & Clearance 분석',inventory)+section('Target SKU별 구매 신호 분석',demand)+section('거래처 Item Master 대사',sku)+section('Value Bundle 구성 상품 분석',bundle)+section('뉴질랜드 판매 행사 비교',prices)+section('Inventory & Order 데이터 연결 기준',review)+'<div class="tech">분석: Python · pandas · SQL (SQLite) · JavaScript &nbsp; | &nbsp; <a href="https://github.com/SoyeonIm/apr-global-b2b-sales-operations">GitHub</a></div></main><script>'+js+'</script></body></html>'
 (ROOT/'index.html').write_text(html,encoding='utf-8')
 print('Built report:',summary,'product master rows:',len(master),'matched products:',len(pairs))

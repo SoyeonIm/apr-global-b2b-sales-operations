@@ -16,9 +16,10 @@ class TestPublicReview(unittest.TestCase):
         self.assertTrue(all(r['expiry'] and r['display_status'] in ('Add to cart','Sold out') for r in self.expiry))
     def test_promo(self):
         r=next(x for x in self.nz if x['product']=='PDRN Pink Collagen Gel Mask')
-        self.assertEqual(r['farmers_pair_avg_nzd'],'29.99')
-        self.assertEqual(r['price_gap_nzd'],'-5.00')
+        self.assertEqual(r['farmers_pair_avg_nzd'],'30.00')
+        self.assertEqual(r['price_gap_nzd'],'-4.99')
         self.assertEqual(r['farmers_pair_total_nzd'],'59.99')
+        self.assertEqual(r['order_spend_gap_nzd'],'25.00')
 
 class TestProductMaster(unittest.TestCase):
     def test_identifier_check_digit(self):
@@ -87,3 +88,21 @@ class TestProductMaster(unittest.TestCase):
         self.assertEqual(complete_bundle_capacity({'95087439':0,'95087440':2,'95087436':5,'95087438':3}),0)
         with self.assertRaises(ValueError):
             complete_bundle_capacity({'95087439':4})
+
+    def test_rounding_and_actual_price_preservation(self):
+        from analytics import money_round,price_promo
+        from decimal import Decimal
+        self.assertEqual(money_round('23.065'),Decimal('23.07'))
+        self.assertEqual(money_round('20.965'),Decimal('20.97'))
+        self.assertEqual(price_promo('55.99','36.99'),tuple(map(Decimal,['83.99','42.00','5.01','47.00'])))
+        self.assertEqual(price_promo('66.99','43.99'),tuple(map(Decimal,['100.49','50.25','6.26','56.50'])))
+        _,expiry,_=build()
+        ca=[r for r in expiry if r['regular_price']]
+        self.assertEqual(len(ca),4)
+        self.assertTrue(all(r['price_qc_delta_cad']=='-0.01' for r in ca))
+        self.assertEqual(next(r for r in ca if r['product']=='Retinol Boosting Serum')['display_price'],'23.06')
+    def test_full_outer_scope_exceptions(self):
+        from analytics import cross_channel_audit
+        audit=cross_channel_audit()
+        self.assertEqual(audit.status.value_counts().to_dict(),{'NO_NZ_RECORD':7,'MATCHED':2,'PACK_FIELD_GAP':1})
+        self.assertEqual(len(audit),10)

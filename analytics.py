@@ -87,3 +87,31 @@ def complete_bundle_capacity(available):
     if any(r.component_tcin not in available for r in rows.itertuples()):
         raise ValueError('all component quantities required')
     return min(available[r.component_tcin]//int(r.qty) for r in rows.itertuples())
+
+
+def money_round(value):
+    """Round a monetary result to the currency's two decimal places."""
+    from decimal import ROUND_HALF_UP
+    return Decimal(value).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)
+
+
+def price_promo(regular, comparator):
+    """Model second item 50% off, using the rounded order total for the unit average."""
+    total = money_round(Decimal(regular)*Decimal('1.5'))
+    avg = money_round(total/2)
+    return total, avg, avg-Decimal(comparator), total-Decimal(comparator)
+
+
+def cross_channel_audit():
+    """Left-join all ten Target identifiers against the three collected NZ identifiers."""
+    items = target_item_master()
+    master, _ = reconcile()
+    nz = master[master.market.eq('New Zealand')].copy()
+    items['normalized_pack'] = items.pack.map(normalize_pack)
+    with sqlite3.connect(':memory:') as db:
+        items.to_sql('target_items',db,index=False)
+        nz.to_sql('nz_items',db,index=False)
+        audit=pd.read_sql_query((ROOT/'audit.sql').read_text(),db).fillna('')
+    assert len(audit)==len(items)
+    assert audit.upc.is_unique
+    return audit
