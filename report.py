@@ -1,94 +1,95 @@
-"""Build a single-page readable portfolio from independent synthetic scenarios."""
+"""Generate the APR retail review from dated observed listing data."""
 from pathlib import Path
-import json
-from html import escape as e
-from ops_control import build
-from retail_market import market_rows
+from datetime import date
+from decimal import Decimal
+from html import escape
+import csv
+
 ROOT=Path(__file__).parent
-d=build();rec=d['recommended'];opts={x['option_id']:x for x in d['options']};base=opts['000'];full=opts['111'];club=opts['010']
-risk=[x for x in d['orders'] if x['gap']]
-market=market_rows()
-def n(x): return '—' if x is None else f'{x:,.0f}'
-def p(x): return '—' if x is None else f'{100*x:.1f}%'
-def table(headers,rows,cls=''):
-    return '<div class="table-wrap"><table class="'+cls+'"><thead><tr>'+''.join('<th scope="col">'+e(h)+'</th>' for h in headers)+'</tr></thead><tbody>'+''.join('<tr>'+''.join('<td>'+str(v)+'</td>' for v in row)+'</tr>' for row in rows)+'</tbody></table></div>'
-def chartrow(label,value,max_value,display,highlight=False):
-    return f'<div class="chartrow"><span>{label}</span><div class="track"><div class="{"selected" if highlight else "fill"}" style="width:{value/max_value*100:.2f}%"></div></div><b>{display}</b></div>'
-def metric(value,label,detail):return f'<div class="metric"><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>'
-def section(id,title,body):return f'<section id="{id}" aria-labelledby="{id}-title"><h2 id="{id}-title">{title}</h2>{body}</section>'
-# Market research: retail listings and public company filings.
-business=f'''
-<div class="split charts">
-<figure><h3>연결 재고자산 변화</h3><figcaption>단위: 억 원 · 기말 잔액</figcaption>
-{chartrow('2024년 말',1097,4980,'1,097')}{chartrow('2025년 말',1655,4980,'1,655')}{chartrow('2026년 9월',4980,4980,'4,980',True)}
-</figure>
-<figure><h3>미국 주요 리테일 입점 규모</h3><figcaption>입점 발표 당시 매장 수</figcaption>
-{chartrow('Ulta · 25.08',1400,3000,'1,400')}{chartrow('Target · 26.04',1500,3000,'1,500+')}{chartrow('Walmart · 26.06',3000,3000,'3,000')}{chartrow('Costco · 26.10',400,3000,'400+',True)}
-</figure>
-</div>
-<p>2026년 3분기 해외 매출 비중은 <b>94%</b>, 9월 말 연결 재고자산은 전년 말 대비 약 <b>201% 증가</b>했습니다. 코스트코 전용 기획 상품 출시 사례는 동일 브랜드에서도 유통채널별 상품 구성이 달라질 수 있음을 보여줍니다.</p>
-<h3>뉴질랜드 리테일 가격 비교</h3>
-<p class="submeta">2026.12.22 검색 수집본 · NZD</p>
-{table(['상품 / 용량','Chemist Warehouse','Farmers','Farmers 2개 구매 평균'],[[e(x['product'])+'<small>'+e(x['size'])+'</small>','$'+x['chemist_nzd'],'$'+x['farmers_nzd'],'약 $'+x['farmers_two_unit_avg_nzd']] for x in market],'numeric')}
-<p class="observation"><b>관찰</b> 겔 마스크는 단품 가격만 보면 Chemist Warehouse가 저렴하지만, Farmers의 두 번째 상품 50% 할인 조건을 적용하면 개당 가격이 약 NZ$29.99로 역전됩니다. 거래처별 판매 행사와 판매 단위는 재고 데이터를 해석할 때 함께 고려할 정보입니다.</p>
-<p class="source">자료: <a href="https://apr.teamblog.io/3q26-earnings">APR 실적 발표</a> · <a href="https://cdn.financialreports.eu/financialreports/media/filings/16177/2026/RNS/16177_rns_2026-11-13_40d1f9a5-bc39-4298-a260-94ab61b33fb6.html">분기보고서</a> · <a href="https://apr.teamblog.io/medicube-costco-us">입점 발표</a> · <a href="https://www.chemistwarehouse.co.nz/v1/shop-online/7633/category">Chemist Warehouse</a> · <a href="https://www.farmers.co.nz/brand/medicube?tracking=offers">Farmers</a></p>
+AS_OF=date(2026,12,22)
+def read(name):
+    with (ROOT/'data'/name).open(encoding='utf-8-sig',newline='') as f:
+        return list(csv.DictReader(f))
+def save(name,rows):
+    with (ROOT/'output'/name).open('w',encoding='utf-8-sig',newline='') as f:
+        w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
+def e(v):return escape(str(v),quote=True)
+def money(v):return f'{Decimal(v):,.2f}' if v else '—'
+def link(x,name):return f'<a href="{e(x)}" target="_blank" rel="noopener">{e(name)}</a>'
+def table(head,rows,cls=''):
+    return f'<div class="table-wrap"><table class="{cls}"><thead><tr>'+''.join(f'<th scope="col">{e(h)}</th>' for h in head)+'</tr></thead><tbody>'+''.join('<tr>'+''.join(f'<td>{c}</td>' for c in row)+'</tr>' for row in rows)+'</tbody></table></div>'
+def bar(label,value,maxval,display,accent=False):
+    return f'<div class="barrow"><span>{e(label)}</span><div class="track" aria-hidden="true"><div class="{"accent" if accent else ""}" style="width:{100*value/maxval:.2f}%"></div></div><b>{e(display)}</b></div>'
+def section(title,content):
+    return f'<section><h2>{title}</h2>{content}</section>'
+def note(title,content):
+    return f'<div class="insight"><b>{title}</b><p>{content}</p></div>'
+def build():
+    target=read('target_purchase_signals.csv'); expiry=read('retail_expiry_signals.csv'); nz=read('nz_retail_snapshot.csv')
+    assert len({x['product'] for x in target})==len(target)
+    for x in target:
+        x['monthly_purchase_floor']=int(x['monthly_purchase_floor'])
+        assert x['monthly_purchase_floor']>0
+    target.sort(key=lambda x:x['monthly_purchase_floor'],reverse=True)
+    for x in expiry:
+        x['remaining_days']=(date.fromisoformat(x['expiry'])-AS_OF).days if x['expiry'] else ''
+        x['discount_pct']=round(100*(1-Decimal(x['display_price'])/Decimal(x['regular_price'])),1) if x['regular_price'] else ''
+    expiry.sort(key=lambda x:(x['remaining_days']=='',x['remaining_days'] or 0))
+    for x in nz:
+        x['farmers_pair_avg_nzd']=str((Decimal(x['farmers_nzd'])*Decimal('0.75')).quantize(Decimal('.01')))
+        x['price_gap_nzd']=str(Decimal(x['farmers_pair_avg_nzd'])-Decimal(x['chemist_nzd']))
+    save('target_purchase_review.csv',target);save('retail_expiry_review.csv',expiry);save('nz_price_review.csv',nz)
+    return target,expiry,nz
+
+t,r,nz=build()
+by={x['product']:x for x in t}
+p1=by['Zero Pore Pad']['monthly_purchase_floor'];p2=by['PDRN Pink Collagen Toning Gel Pads']['monthly_purchase_floor']
+charts=''.join(bar(x['product'],x['monthly_purchase_floor'],max(y['monthly_purchase_floor'] for y in t),f"{x['monthly_purchase_floor']//1000:,}k+",x['category']=='Pad') for x in t)
+demand=f'''
+<p class="meta">미국 Target · 최근 한 달 구매 표시 건수 · 검색 수집 2026.12.22</p>
+<div class="chart">{charts}</div>
+{note('동일 규격 패드도 수요 신호에 차이','70매 규격의 Zero Pore Pad는 104k+, PDRN Pink Collagen Toning Gel Pads는 4k+로 표시됩니다. 공개 구매 하한의 비율은 '+str(p1//p2)+'배입니다. 같은 패드 카테고리라도 SKU별 판매 속도와 재고 소진을 별도로 확인할 필요가 있습니다.')}
+{table(['비교 품목','판매가 (USD)','구매 표시','리뷰','주문 버튼'],[[e(x['product'])+'<small>'+e(x['pack'])+'</small>','$'+money(x['price_usd']),f"{x['monthly_purchase_floor']//1000}k+",e(x['rating'])+' / '+e(x['reviews'])+'건','장바구니 추가'] for x in t if x['category']=='Pad' or x['product']=='PDRN Pink Peptide Serum'])}
+<p class="meta">구매 표시값의 +는 하한을 의미합니다. 마스크와 패드의 판매 단위는 구분해 해석합니다. 자료: {link(t[0]['source'],'Target 브랜드 목록')} · {link(by['PDRN Pink Collagen Toning Gel Pads']['source'],'토너·패드 목록')} · {link(by['PDRN Pink Peptide Serum']['source'],'기프트 목록')}</p>
 '''
-# Retail analysis: show a small, relevant slice of the computed report.
-retail=[x for x in d['retail'] if (x['channel'],x['sku']) in {('NZ Pharmacy','PAD-STD'),('NZ Department','PAD-STD'),('NZ Pharmacy','PDRN-30'),('US Beauty','MASK-75'),('US Club','PAD-CLUB')}]
-def retail_label(x):
-    if not x['reconciled']:return '재고 대사 필요'
-    if x['oos_days']>=5:return '품절 이력'
-    if x['shelf_risk']:return '유통기한 위험'
-    if x['excess_units']:return '과잉재고'
-    return '정상 검토'
-experience=f'''
-<p>Chemist Warehouse 재무팀에서 매장·상품별 판매 실적과 저회전 재고를 검토한 경험을 바탕으로, 판매 속도와 보유재고를 비교했습니다.</p>
-<p class="submeta">예시 데이터 · 최근 28일 판매량 · 수량: 개</p>
-<div class="split charts">
-<figure><h3>동일 상품의 거래처별 보유재고</h3><figcaption>PAD-STD · 수량(개)</figcaption>
-{chartrow('NZ Pharmacy',80,480,'80')}{chartrow('NZ Department',480,480,'480',True)}
-</figure>
-<figure><h3>유통기한과 예상 소진일</h3><figcaption>MASK-75 · 일수</figcaption>
-{chartrow('잔여 유통기한',95,112,'95일')}{chartrow('예상 소진일',112,112,'112일',True)}
-</figure>
-</div>
-{table(['거래처 / 상품','보유','28일 판매','품절(일)','재고일수','분류'],[[e(x['channel'])+'<small>'+e(x['sku'])+'</small>',n(x['stock']),n(x['sold_28d']),n(x['oos_days']),n(x['doi_days']),retail_label(x)] for x in retail])}
-<p class="observation"><b>관찰</b> 같은 일반 패드라도 한 거래처에는 7일 품절 이력이 있고 다른 거래처에는 168일분 재고가 있습니다. 판매가 느린 재고와 품절 상품을 함께 검토해야 하는 이유입니다.</p>
-<p class="source">재고일수 = 현재고 ÷ 최근 28일 평균 일판매량. 무판매 또는 재고 차이 발생 시 산정 보류.</p>
-<a class="file-link" href="output/retail_inventory_risk.csv">전체 재고 분석표 (CSV)</a>
+expiry_rows=[]
+for x in r:
+    s={'Add to cart':'구매 버튼','Sold out':'품절 표시','Unconfirmed':'미확인'}[x['display_status']]
+    pri=' class="alert"' if x['display_status']=='Sold out' else ''
+    remain=f"{x['remaining_days']}일" if x['remaining_days']!='' else '—'
+    discount=f"{x['discount_pct']:.0f}%" if x['discount_pct']!='' else '—'
+    price=(money(x['regular_price'])+' → ' if x['regular_price'] else '')+money(x['display_price'])
+    expiry_rows.append([link(x['source'],x['product'])+'<small>'+e(x['retailer'])+' · '+e(x['market'])+'</small>',e(x['expiry'] or '미공개'),f'<span{pri}>{remain}</span>',e(x['currency'])+' '+price,discount,f'<span{pri}>{s}</span>'])
+shelf=f'''
+<p>매니저 미팅에서 저회전 상품과 품절 상품을 함께 검토했던 경험을 바탕으로, 메디큐브 판매처에서 확인 가능한 유통기한·재고 상태·할인 정보를 정리했습니다.</p>
+<div class="mini-metrics"><div><small>최단 잔여 유통기한</small><strong>{min(x['remaining_days'] for x in r if x['remaining_days']!='')}일</strong><small>Kbeauty Canada</small></div><div><small>클리어런스 표시</small><strong>{sum(x['clearance']=='yes' for x in r)}개</strong><small>거래처별 상품 관측 건수</small></div><div><small>품절 표시</small><strong>{sum(x['display_status']=='Sold out' for x in r)}개</strong><small>Hyaluronic Multi Peptide Serum</small></div></div>
+{table(['상품 / 판매처','유통기한','잔여일','표시 가격','할인','판매 상태'],expiry_rows,'expiry')}
+{note('판매 상태와 유통기한을 함께 검토','Retinol Boosting Serum은 잔여 150일에 30% 할인, 같은 유통기한의 Hyaluronic Multi Peptide Serum은 품절로 표시됐습니다. One Day Exosome Shot 2000은 캐나다와 뉴질랜드 모두 30% 할인 사례가 관측됩니다. 상품별 잔량과 판매 속도를 함께 확인해야 할인과 추가 공급 필요성을 구분할 수 있습니다.')}
+<p class="meta">잔여일 = 공개 유통기한 − 2026.12.22. HIKOCO는 유통기한 임박 할인 명시(약 2주 전 수집본), 판매 상태는 미확인.</p>
 '''
-# Order analysis: compare initial allocation with a fictional regional replenishment option.
-initial=json.loads((ROOT/'output/results.json').read_text())[0]
-orders=[x for x in initial['orders'] if x['unfilled']]
-labels={'Partial':'부분 배정','Docs hold':'서류 보류','Shortage':'재고 부족'}
-order=f'''
-<p>Innomotics에서 SAP를 활용한 주문 지원과 공장·대리점 납기 조율 경험을 바탕으로, 주문 수량과 출고 가능 수량을 비교해 예외 주문을 분류했습니다.</p>
-<p class="submeta">예시 데이터 · 주문 16건 / 5개 SKU · 2026.12.22 기준</p>
-<div class="metrics">
-{metric('9,370개','요청 수량','16건 주문 합계')}
-{metric(n(initial['metrics']['allocated'])+'개','기한 내 배정','요청 수량의 '+p(initial['metrics']['fill_rate']))}
-{metric(n(initial['metrics']['unfilled'])+'개','미배정 수량',str(len(orders))+'건 주문')}
-</div>
-{table(['PO / 시장','상품','출고 마감','요청','배정','잔량','상태'],[[x['id']+'<small>'+e(x['buyer'])+'</small>',e(x['sku']),'D+'+str(x['due']),n(x['qty']),n(x['allocated']),n(x['unfilled']),labels[x['status']]] for x in orders[:4]])}
-<p class="source">예외 7건 중 4건 발췌 · 서류 미확인 주문은 배정 제외.</p>
-<h3>조율 전후 배정률 비교</h3>
-<figure>{chartrow('기존 재고',base['fill_rate'],1,p(base['fill_rate']))}{chartrow('거점 재고 추가',rec['fill_rate'],1,p(rec['fill_rate']),True)}</figure>
-<p class="observation"><b>관찰</b> 거점에서 900개를 추가 확보하는 조건을 적용하면 기한 내 배정량은 750개 증가합니다. 공급량과 실제 기한 내 배정량을 구분하면 납기 위험을 보다 정확하게 파악할 수 있습니다.</p>
-<div class="links"><a href="output/baseline_orders.csv">초기 주문 관리표 (CSV)</a><a href="output/daily_order_control.csv">조율 후 주문 관리표 (CSV)</a></div>
+price_rows=[]
+for x in nz:
+    avg=Decimal(x['farmers_pair_avg_nzd']);cw=Decimal(x['chemist_nzd'])
+    price_rows.append([e(x['product'])+'<small>'+e(x['size'])+'</small>','$'+money(x['chemist_nzd']),'$'+money(x['farmers_nzd']),'$'+money(x['farmers_pair_avg_nzd']),('Farmers' if avg<cw else 'Chemist Warehouse')])
+prices=f'''
+<p class="meta">뉴질랜드 Chemist Warehouse 및 Farmers · NZD · 2026.12.22 수집</p>
+{table(['상품 / 규격','Chemist Warehouse','Farmers 단품','Farmers 2개 평균','2개 구매 시 저가'],price_rows,'price')}
+{note('프로모션과 판매 단위를 반영한 재고 리뷰','PDRN Pink Collagen Gel Mask 4매는 Chemist Warehouse 단품 NZ$34.99보다 Farmers의 2개 구매 시 개당 NZ$29.99가 낮습니다. 거래처별 가격만 비교하는 대신 행사 기간, 판매 단위와 판매량을 함께 기록하면 재고 소진 속도 차이를 해석하는 데 도움이 됩니다.')}
+<p class="meta">Farmers 2개 평균 = 동일 상품 2개 구매, 두 번째 50% 할인 적용. 자료: {link(nz[0]['chemist_source'],'Chemist Warehouse')} · {link(nz[0]['farmers_source'],'Farmers')}</p>
+'''
+review=f'''
+{table(['구분','관측 결과','재고 리뷰 시 확인할 항목'],[
+['판매 상위','Zero Pore Pad · 104k+','거래처별 판매량, 가용재고, 다음 입고일'],
+['판매 신호 차이','PDRN Toning Gel Pads · 4k+','판매 시작일, 주간 판매량, 재고일수'],
+['소진 할인','Exosome Shot 2000 · NZ / CA 30%','배치별 잔량, 잔여 유통기한, 행사 전후 판매량'],
+['품절','Hyaluronic Multi Peptide Serum · CA','품절 시작일, 미출고 주문, 입고 예정일'],
+], 'review')}
+<p>리테일러의 구매 표시·가격·품절·유통기한을 SKU 단위로 정리했습니다. 실제 재고일수와 과잉재고는 거래처의 보유수량 및 판매량을 확보한 뒤 계산할 수 있도록 관리 항목을 구분했습니다.</p>
+<div class="downloads"><a href="output/target_purchase_review.csv">구매 신호 데이터 (CSV)</a><a href="output/retail_expiry_review.csv">유통기한·판매 상태 (CSV)</a><a href="output/nz_price_review.csv">NZ 가격 비교 (CSV)</a></div>
 '''
 css='''
-:root{--ink:#192a37;--navy:#164a70;--muted:#586a78;--line:#dce3e8;--soft:#f3f6f8}
-*{box-sizing:border-box}body{margin:0;background:#f4f6f7;color:var(--ink);font:15px/1.75 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",Arial,sans-serif}main{max-width:1040px;background:white;margin:28px auto;padding:45px 54px 34px}
-header{border-top:5px solid var(--navy);padding-top:21px;padding-bottom:23px;border-bottom:1px solid var(--line)}h1{font-size:clamp(28px,4.2vw,42px);line-height:1.22;letter-spacing:-.045em;margin:5px 0 12px}header p{color:var(--muted);font-size:14px;margin:0}.name{font-size:12px;color:var(--navy);font-weight:700;letter-spacing:.02em}
-section{padding:28px 0 26px;border-bottom:1px solid var(--line)}section:last-of-type{border:0}h2{font-size:25px;line-height:1.35;letter-spacing:-.04em;margin:0 0 13px;color:var(--ink)}h3{font-size:16px;margin:15px 0 8px;line-height:1.5}p{margin:8px 0 12px}a{color:var(--navy);text-underline-offset:3px}a:focus-visible{outline:2px solid var(--navy)}.lead{font-size:16px;line-height:1.75}.metrics{border-top:1px solid var(--navy);border-bottom:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);margin:18px 0 23px;padding:14px 0}.metric{padding:0 16px;border-right:1px solid var(--line)}.metric:first-child{padding-left:0}.metric:last-child{border:0}.metric span,.metric small{display:block;font-size:12px;color:var(--muted);line-height:1.5}.metric strong{font-size:30px;color:var(--navy);font-variant-numeric:tabular-nums;line-height:1.35;display:block;margin:5px 0;letter-spacing:-.04em}.split,.experience{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start}.experience>div{border-top:2px solid var(--navy);padding-top:3px}.experience h3{margin-top:9px}.experience p{font-size:14px}.charts{gap:26px;margin:16px 0}figure{margin:0;min-width:0}figure h3{margin-top:0}figcaption{font-size:12px;color:var(--muted);margin-bottom:11px}.chartrow{display:grid;grid-template-columns:126px 1fr 61px;gap:9px;align-items:center;margin:10px 0;font-size:12px}.chartrow b{text-align:right;white-space:nowrap}.track{height:13px;background:#e7edf1}.track div{height:100%}.fill{background:#92a8b7}.selected{background:var(--navy)}.note,.submeta,.disclosure{color:var(--muted);font-size:12px;line-height:1.55}.table-wrap{overflow-x:auto;margin:9px 0 12px}table{border-collapse:collapse;width:100%;font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums}th{background:var(--soft);font-size:12px;font-weight:700;text-align:left;white-space:nowrap;color:#3e5261}td,th{padding:10px 9px;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{font-weight:600}td:not(:first-child){min-width:88px}.numeric td:not(:first-child),.numeric th:not(:first-child){text-align:right;white-space:nowrap;min-width:0}.flow{display:flex;align-items:center;gap:11px;border-block:1px solid var(--line);padding:13px 0;margin:17px 0;justify-content:space-between}.flow div{font-weight:700;flex:1;min-width:0}.flow small{display:block;font-size:11px;font-weight:400;color:var(--muted)}.flow>span{color:var(--muted)}.takeaway{background:var(--soft);border-left:3px solid var(--navy);padding:12px 15px;margin:17px 0}.takeaway p{margin:4px 0 0}.mail{border-left:2px solid var(--line);padding:10px 16px;font-size:13px}.mail p{margin:4px 0}.links{display:flex;gap:18px;flex-wrap:wrap;margin:18px 0;font-size:13px}.disclosure{display:block}footer{font-size:11px;color:var(--muted);margin-top:0}
-@media(max-width:720px){main{margin:0;padding:22px 17px}.metrics{grid-template-columns:1fr;padding:0}.metric,.metric:first-child{padding:10px 0;border-right:none;border-bottom:1px solid var(--line)}.metric:last-child{border:0}.split,.experience{grid-template-columns:1fr;gap:14px}.chartrow{grid-template-columns:100px 1fr 55px}.flow{flex-wrap:wrap;gap:10px}.flow div{flex:1 0 40%}.flow>span{display:none}th,td{padding:8px 7px}.numeric{min-width:420px}h2{font-size:22px}section{padding:22px 0}.note{font-size:11.5px}}
-@media print{@page{size:A4;margin:12mm}body{background:white;font-size:10pt}main{max-width:none;margin:0;padding:0}h1{font-size:25pt}h2{font-size:17pt}h3{font-size:12pt}.metrics,.charts,.experience,tr,.takeaway{break-inside:avoid}.metric strong{font-size:20pt}.table-wrap{overflow:visible}.links{display:none}section{padding:14px 0}table{font-size:8.5pt}th{font-size:8pt}.note,.submeta,.disclosure{font-size:8pt}}
+:root{--navy:#153b52;--ink:#23323a;--sub:#586b75;--line:#dfe5e7;--pale:#f3f6f7;--red:#a04b32}*{box-sizing:border-box}body{margin:0;background:#f2f4f5;color:var(--ink);font:15px/1.7 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",Arial,sans-serif}main{max-width:1040px;margin:24px auto;background:#fff;padding:42px 52px}header{border-top:5px solid var(--navy);padding:19px 0 23px;border-bottom:1px solid var(--line)}h1{font-size:clamp(27px,4vw,40px);letter-spacing:-.04em;line-height:1.25;margin:6px 0 10px}header p{margin:0;color:var(--sub)}.author{font-size:13px;font-weight:700;color:var(--navy)}section{padding:25px 0;border-bottom:1px solid var(--line)}section:last-of-type{border:0}h2{font-size:23px;letter-spacing:-.035em;line-height:1.4;margin:0 0 12px}p{margin:8px 0 12px}.meta{font-size:12px;color:var(--sub);line-height:1.6}.chart{margin:20px 0}.barrow{display:grid;grid-template-columns:minmax(195px,38%) 1fr 55px;gap:10px;align-items:center;margin:11px 0;font-size:12px}.barrow b{white-space:nowrap;text-align:right}.track{height:13px;background:#eaf0f2}.track div{height:100%;background:#7897a9}.track .accent{background:var(--navy)}.insight{margin:15px 0;background:var(--pale);border-left:3px solid var(--navy);padding:12px 16px;font-size:14px}.insight p{margin:3px 0 0}.mini-metrics{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--line);margin:16px 0;padding:13px 0;gap:10px}.mini-metrics>div{padding:0 12px;border-right:1px solid var(--line)}.mini-metrics>div:last-child{border:0}.mini-metrics strong{font-size:29px;display:block;line-height:1.4;color:var(--navy)}small{display:block;color:var(--sub);font-size:11px;line-height:1.5}.table-wrap{overflow-x:auto;margin:13px 0}table{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.55;font-variant-numeric:tabular-nums}th{text-align:left;background:var(--pale);color:var(--navy);white-space:nowrap}td,th{padding:10px 9px;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{font-weight:600;min-width:180px}td:not(:first-child){white-space:nowrap}.review td{white-space:normal!important}.review td:first-child{min-width:85px}.alert{color:var(--red);font-weight:700}a{color:var(--navy);text-underline-offset:3px}.downloads{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;margin-top:16px}footer{border-top:1px solid var(--line);padding-top:13px;color:var(--sub);font-size:12px}@media(max-width:720px){main{margin:0;padding:22px 17px}.barrow{grid-template-columns:minmax(128px,43%) 1fr 43px;font-size:10.5px;gap:6px}.mini-metrics{gap:5px}.mini-metrics>div{padding:0 5px}.mini-metrics strong{font-size:22px}.mini-metrics small{font-size:10px}table{min-width:590px}table.review{min-width:480px}h2{font-size:21px}}@media print{body{background:white}main{margin:0;padding:0;max-width:none}.barrow,.insight,tr,.mini-metrics{break-inside:avoid}.table-wrap{overflow:visible}}
 '''
-css+=''' 
-.source{font-size:12px;color:#63717a;line-height:1.55}.observation{margin:13px 0 10px;padding:10px 0 10px 13px;border-left:2px solid #164a70;font-size:14px}.file-link{font-size:12px}.profile{font-size:14px;color:var(--muted);margin-top:10px}section{padding:25px 0}table{font-size:13px}td,th{padding:9px 8px}td small{display:block;color:#657784;font-size:11px}.footlinks{display:flex;flex-wrap:wrap;gap:16px;font-size:12px;border-top:1px solid var(--line);padding:20px 0 0;color:var(--muted)}.numeric td:first-child{min-width:168px}
-@media(max-width:720px){.numeric{min-width:540px}.chartrow{grid-template-columns:114px 1fr 53px}table:not(.numeric){min-width:510px}.metrics{grid-template-columns:1fr 1fr 1fr;gap:8px;padding:10px 0}.metric,.metric:first-child{padding:0 5px;border-bottom:0}.metric strong{font-size:21px}.metric span,.metric small{font-size:10px}.metric:first-child{padding-left:0}}
-'''
-body=section('market','해외 유통 및 리테일 조사',business)+section('inventory','판매·재고 데이터 분석',experience)+section('orders','주문 및 납기 데이터 관리',order)
-html='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>APR 해외 B2B 운영 분석 | 임소연</title><style>'+css+'</style></head><body><main><header><div class="name">임소연 · Soyeon Joy Im</div><h1>APR 해외 B2B 유통·재고 분석</h1><p>해외 리테일 조사 · 재고 분석 · 주문 데이터 관리</p><p class="profile">뉴질랜드 리테일 재무 및 B2B 영업지원 경험을 바탕으로 구성한 프로젝트</p></header>'+body+'<div class="footlinks"><a href="output/nz_retail_price_comparison.csv">리테일 조사 데이터</a><a href="https://github.com/SoyeonIm/apr-global-b2b-sales-operations">GitHub 프로젝트</a></div></main></body></html>'
-(ROOT/'index.html').write_text(html)
-print('Generated',len(html),'characters')
+html='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>메디큐브 해외 유통 상품 리뷰 | 임소연</title><style>'+css+'</style></head><body><main><header><div class="author">임소연 · Soyeon Joy Im</div><h1>메디큐브 해외 유통 상품 리뷰</h1><p>2026년 12월 | 미국·캐나다·뉴질랜드 리테일 데이터 분석</p><p class="meta">Chemist Warehouse 매장별 판매·재고 검토 경험을 바탕으로, 해외 거래처의 상품 데이터를 정리하고 확인이 필요한 항목을 선별했습니다.</p></header>'+section('미국 Target · 상품별 구매 동향',demand)+section('캐나다·뉴질랜드 · 유통기한 및 재고 신호',shelf)+section('뉴질랜드 · 판매 행사와 가격 비교',prices)+section('거래처별 재고 리뷰 항목',review)+'<footer><a href="https://github.com/SoyeonIm/apr-global-b2b-sales-operations">GitHub 프로젝트</a></footer></main></body></html>'
+(ROOT/'index.html').write_text(html,encoding='utf-8')
+print('Built report:',len(t),'Target products,',len(r),'expiry/availability observations,',len(nz),'NZ comparisons')
