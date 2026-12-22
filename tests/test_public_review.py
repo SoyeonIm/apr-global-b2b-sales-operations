@@ -47,13 +47,17 @@ class TestProductMaster(unittest.TestCase):
         self.assertIn('Soyeon Im',page)
         self.assertNotIn('Soyeon Joy Im',page)
         self.assertNotIn('href="output/',page)
-        self.assertIn('8800256114665',page)
-        self.assertEqual(page.count('<section>'),6)
+        self.assertIn('8800256108053',page)
+        self.assertEqual(page.count('<section>'),2)
         self.assertNotIn('HIKOCO',page)
         self.assertNotIn('미확인',page)
         self.assertNotIn('매니저 미팅',page)
         self.assertNotIn('경험을 바탕',page)
-        self.assertIn('분석 과정',page)
+        self.assertIn('상품 데이터 수집',page)
+        self.assertNotIn('Reconciliation Log',page)
+        self.assertNotIn('Price QC',page)
+        self.assertIn('해외영업지원 업무와의 연결',page)
+        self.assertLess(len(page),16000)
     def test_bundle_components(self):
         from decimal import Decimal
         from analytics import bundle_review,target_item_master
@@ -71,7 +75,10 @@ class TestProductMaster(unittest.TestCase):
         for row in assets:
             asset=base/'assets/products'/row['asset']
             self.assertTrue(asset.is_file())
-            self.assertIn('assets/products/'+row['asset'],(base/'index.html').read_text())
+        import re
+        used=re.findall(r'<img src="([^"]+)"',(base/'index.html').read_text())
+        self.assertEqual(len(set(used)),9)
+        self.assertTrue(all((base/src).is_file() for src in used))
 
 
     def test_normalize_pack(self):
