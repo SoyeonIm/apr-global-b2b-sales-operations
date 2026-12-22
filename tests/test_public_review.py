@@ -57,7 +57,12 @@ class TestProductMaster(unittest.TestCase):
         self.assertNotIn('Reconciliation Log',page)
         self.assertNotIn('Price QC',page)
         self.assertIn('해외영업지원 업무와의 연결',page)
-        self.assertLess(len(page),16000)
+        self.assertIn('8800256113217',page)
+        self.assertIn('8800256114665',page)
+        self.assertIn('NZ 규격 필드 공란',page)
+        self.assertIn('258~288일',page)
+        self.assertIn('4,980억 원',page)
+        self.assertLess(len(page),19000)
     def test_bundle_components(self):
         from decimal import Decimal
         from analytics import bundle_review,target_item_master
